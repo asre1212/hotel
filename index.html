@@ -1585,9 +1585,10 @@
 
     <div class="settings-section">
       <h3>Import &amp; <em>export</em></h3>
-      <p>JSON is for moving everything between phones. XLSX is for spreadsheet review. Photos stay on this device &mdash; they are not included in exports or cloud sync, which keeps both fast.</p>
+      <p>JSON is for moving everything between phones. XLSX is for spreadsheet review. Manual JSON and cloud sync exclude photos. Auto Backup includes attached photos still stored on this device. Your sync credentials are never copied.</p>
       <div class="row">
         <button class="btn outline" id="exportJsonBtn">Export JSON</button>
+        <button class="btn outline" id="autoBackupBtn" type="button">Auto Backup</button>
         <button class="btn outline" id="importJsonBtn">Import JSON</button>
         <button class="btn gold" id="exportXlsxBtn">Export .xlsx</button>
       </div>
@@ -1650,13 +1651,14 @@
   </div>
 </section>
 
+<script src="./auto-backup.js"></script>
 <script>
 /* ============================================================
  * Hotel Journal
  * iPhone web app, Luxury/Editorial. Voice assets load only when requested.
  * ============================================================ */
 
-const VERSION = "1.8.0";
+const VERSION = "1.8.1";
 document.getElementById('versionLabel').textContent = VERSION;
 
 const LS = {
@@ -1777,10 +1779,49 @@ function load(key, fallback) {
 }
 function save(key, val) {
   try {
-    if (key === LS.HOTELS) JournalInbox.saveData(localStorage, val);
+    if (key === LS.HOTELS) { JournalInbox.saveData(localStorage, val); autoBackup.capture(); }
     else localStorage.setItem(key, JSON.stringify(val));
   } catch(e) { showToast('Could not save data. Export a backup and free device storage.', 'err'); }
 }
+const hotelPhotoURL = blob => new Promise((resolve,reject)=>{
+  const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);
+});
+const hotelPhotoBlob = source => {
+ const [,type,data]=source.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([a-zA-Z0-9+/=]+)$/);
+ return new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type});
+};
+const autoBackup=window.AutoBackup.create({
+ id:'hotel-journal',name:'Hotel Journal',
+ read:async()=>{
+  const {data:hotels,receipts}=JournalInbox.readCollection(localStorage);
+  const ids=[...new Set(hotels.flatMap(h=>h.photos||[]))];
+  const photos=(await Promise.all(ids.map(async id=>{
+   const p=await photoGet(id);if(!p)return null;
+   return {id,created:p.created,full:await hotelPhotoURL(p.full),thumb:await hotelPhotoURL(p.thumb)};
+  }))).filter(Boolean);
+  return {hotels,receipts,photos};
+ },
+ validate:raw=>{
+   const image=/^data:image\/(?:jpeg|png|webp|gif);base64,[a-zA-Z0-9+/=]+$/;
+   if(!raw||!Array.isArray(raw.hotels)||!Array.isArray(raw.receipts)||!Array.isArray(raw.photos)||
+      raw.hotels.some(h=>!h||typeof h.id!=='string'||!h.id||['name','city','country','brand','notes'].some(k=>h[k]!==undefined&&typeof h[k]!=='string')||!h.name||(h.photos!==undefined&&(!Array.isArray(h.photos)||h.photos.some(id=>typeof id!=='string'))))||
+      raw.photos.some(p=>!p||typeof p.id!=='string'||!image.test(p.full)||!image.test(p.thumb)))
+        throw Error('Invalid Hotel Journal recovery copy.');
+   const ids=new Set(raw.hotels.flatMap(h=>h.photos||[]));
+   if(new Set(raw.hotels.map(h=>h.id)).size!==raw.hotels.length||new Set(raw.photos.map(p=>p.id)).size!==raw.photos.length)throw Error('Duplicate recovery IDs.');
+   return {hotels:raw.hotels,receipts:raw.receipts.map(JournalInbox.validateReceipt),photos:raw.photos.filter(p=>ids.has(p.id))};
+ },
+ apply:async raw=>{
+   const idMap=new Map(raw.photos.map(p=>[p.id,crypto.randomUUID()]));
+   const photos=raw.photos.map(p=>({id:idMap.get(p.id),full:hotelPhotoBlob(p.full),thumb:hotelPhotoBlob(p.thumb),created:p.created}));
+   await photoTx('readwrite',store=>{for(const p of photos)store.put(p);});
+   const hotels=raw.hotels.map(h=>({...h,photos:(h.photos||[]).map(id=>idMap.get(id)||id)}));
+   try{JournalInbox.saveData(localStorage,hotels,raw.receipts);}
+   catch(e){await photoDeleteMany([...idMap.values()]);throw e;}
+   state.hotels=hotels;updateAutocompleteLists();render();return true;
+ }
+});
+document.getElementById('autoBackupBtn').onclick=()=>autoBackup.open();
 function uid() {
   return 'h_' + Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
 }
@@ -2718,6 +2759,7 @@ function applyImported(payload) {
     updated: Number(h.updated || Date.now()),
   }));
   JournalInbox.saveData(localStorage, hotels, payload.assistantReceipts || []);
+  autoBackup.capture();
   state.hotels = hotels;
   updateAutocompleteLists();
   render();
@@ -2889,6 +2931,7 @@ function init() {
   render();
   refreshSyncBadge();
   const inbox = AssistantInbox.create({core:JournalInbox,onSaved:hotels => {
+    autoBackup.capture();
     state.hotels = hotels; updateAutocompleteLists(); render();
   }});
   inbox.mount(document.getElementById('assistant-entries'));
