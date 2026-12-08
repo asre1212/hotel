@@ -1,5 +1,6 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const assert=require('node:assert/strict');
+const waitForState=require('./helpers/wait-for-state.cjs');
 const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
 (async()=>{
  const root=path.resolve(__dirname,'..');
@@ -42,7 +43,7 @@ const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
   // A successful retry commits exactly one replacement before cleaning its old photo.
   await page.evaluate(()=>window.failWrites=false);await page.locator('#saveBtn').click();
   await page.waitForFunction(()=>document.getElementById('editSheet').getAttribute('aria-hidden')==='true');
-  await page.waitForFunction(async id=>(await photoGet(id))===null,original.hotel.photos[0]);
+  await waitForState(page,async id=>(await photoGet(id))===null,original.hotel.photos[0]);
   assert.equal(await page.evaluate(()=>JournalInbox.readCollection(localStorage).data.length),1);
   assert.equal(await page.evaluate(()=>JournalInbox.readCollection(localStorage).data[0].name),'Changed synthetic hotel');
   assert.deepEqual(await page.evaluate(()=>JournalInbox.readCollection(localStorage).data[0].photos),[replacement]);
@@ -51,7 +52,7 @@ const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
   await edit();await page.locator('#f-name').fill('Cancelled synthetic draft');await page.locator('#photoGrid .rm').click();await addPhoto();
   const cancelled=await page.locator('#photoGrid .photo-thumb').getAttribute('data-pid');
   await page.evaluate(()=>window.failWrites='drop');await page.locator('#saveBtn').click();assert.equal(await page.locator('#editSheet').getAttribute('aria-hidden'),'false');await page.locator('#editSheet [data-close]').click();
-  await page.waitForFunction(async id=>(await photoGet(id))===null,cancelled);
+  await waitForState(page,async id=>(await photoGet(id))===null,cancelled);
   assert.equal(await page.evaluate(()=>localStorage.getItem('hj.hotels.v1')),committed);
   assert.equal(await page.evaluate(async id=>!!(await photoGet(id)),replacement),true);
   // First save failure also retains a new entry without adding a phantom/duplicate record.

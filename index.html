@@ -1658,7 +1658,7 @@
  * iPhone web app, Luxury/Editorial. Voice assets load only when requested.
  * ============================================================ */
 
-const VERSION = "1.8.4";
+const VERSION = "1.8.5";
 document.getElementById('versionLabel').textContent = VERSION;
 
 const LS = {
@@ -2171,6 +2171,7 @@ let editPhotos = [];       // photo ids attached to the entry being edited
 let newPhotoIds = [];      // added during this edit; deleted from IDB if the sheet is cancelled
 let removedPhotoIds = [];  // pre-existing ids removed during this edit; deleted from IDB on save
 const _photoUrls = [];     // object URLs to revoke on re-render
+let photoDraft = 0, pendingPhotoAdds = 0, photoGridRender = 0;
 
 function revokePhotoUrls() {
   _photoUrls.splice(0).forEach(u => URL.revokeObjectURL(u));
@@ -2181,16 +2182,18 @@ function trackUrl(blob) {
   return u;
 }
 function discardPendingPhotos() {
+  photoDraft++; photoGridRender++; pendingPhotoAdds = 0;
   if (newPhotoIds.length) photoDeleteMany(newPhotoIds.splice(0));
   removedPhotoIds = [];
   revokePhotoUrls();
 }
 
 async function renderPhotoGrid() {
-  const grid = $('#photoGrid');
-  revokePhotoUrls();
+  const grid = $('#photoGrid'), generation = photoDraft, renderId = ++photoGridRender;
   let html = '';
   const thumbs = await Promise.all(editPhotos.map(id => photoGet(id).catch(() => null)));
+  if (generation !== photoDraft || renderId !== photoGridRender) return;
+  revokePhotoUrls();
   thumbs.forEach((rec, i) => {
     if (!rec) return;
     html += `
@@ -2223,23 +2226,32 @@ async function renderPhotoGrid() {
 }
 
 $('#photoFile').addEventListener('change', async (e) => {
-  const files = Array.from(e.target.files || []);
+  const files = Array.from(e.target.files || []), generation = photoDraft;
   e.target.value = '';
   if (!files.length) return;
+  pendingPhotoAdds++;
   showToast('Adding photo' + (files.length > 1 ? 's' : '') + '…');
-  for (const f of files) {
-    try {
-      const { full, thumb } = await compressPhoto(f);
-      const id = 'p_' + uid();
-      await photoPut({ id, full, thumb, created: Date.now() });
-      editPhotos.push(id);
-      newPhotoIds.push(id);
-    } catch (err) {
-      console.error(err);
-      showToast('Could not add a photo', 'err');
+  try {
+    for (const f of files) {
+      if (generation !== photoDraft) break;
+      try {
+        const { full, thumb } = await compressPhoto(f);
+        if (generation !== photoDraft) break;
+        const id = 'p_' + uid();
+        await photoPut({ id, full, thumb, created: Date.now() });
+        if (generation !== photoDraft) { await photoDeleteMany([id]); break; }
+        editPhotos.push(id);
+        newPhotoIds.push(id);
+      } catch (err) {
+        if (generation === photoDraft) {
+          console.error(err);
+          showToast('Could not add a photo', 'err');
+        }
+      }
     }
+  } finally {
+    if (generation === photoDraft) { pendingPhotoAdds--; renderPhotoGrid(); }
   }
-  renderPhotoGrid();
 });
 
 async function openLightbox(pid) {
@@ -2291,6 +2303,7 @@ $('#contactFields').addEventListener('click', e => {
 });
 
 function openEdit(id=null) {
+  discardPendingPhotos();
   window.HotelVoice?.reset();
   state.editingId = id;
   const h = id ? state.hotels.find(x => x.id === id) : null;
@@ -2348,6 +2361,7 @@ $('#f-rating').addEventListener('input', e => renderStars(e.target.value));
 
 $('#editForm').addEventListener('submit', e => {
   e.preventDefault();
+  if (pendingPhotoAdds) { showToast('Wait for photos to finish adding, then save.', 'err'); return; }
   const status = $('#statusSeg').dataset.val === 'wishlist' ? 'wishlist' : 'stayed';
   const rawRating = $('#f-rating').value.trim();
   let rating = null;
@@ -2407,7 +2421,8 @@ let _pendingDelete = null;
 function finalizePendingDelete() {
   if (!_pendingDelete) return;
   clearTimeout(_pendingDelete.timer);
-  if (_pendingDelete.hotel.photos?.length) photoDeleteMany(_pendingDelete.hotel.photos);
+  const referenced = new Set(state.hotels.flatMap(h => h.photos || []));
+  if (_pendingDelete.hotel.photos?.length) photoDeleteMany(_pendingDelete.hotel.photos.filter(id => !referenced.has(id)));
   _pendingDelete = null;
 }
 function undoDelete() {
@@ -2761,7 +2776,6 @@ function ymd() {
 
 function applyImported(payload) {
   if (!payload || !Array.isArray(payload.hotels)) throw new Error('Invalid data');
-  finalizePendingDelete();
   const hotels = payload.hotels.map(h => ({
     id:      h.id || uid(),
     status:  h.status === 'wishlist' ? 'wishlist' : 'stayed',
@@ -2776,8 +2790,9 @@ function applyImported(payload) {
     updated: Number(h.updated || Date.now()),
   }));
   JournalInbox.saveData(localStorage, hotels, payload.assistantReceipts || []);
-  autoBackup.capture();
   state.hotels = hotels;
+  finalizePendingDelete();
+  autoBackup.capture();
   updateAutocompleteLists();
   render();
 }
@@ -2810,7 +2825,7 @@ $('#doImportBtn').addEventListener('click', () => {
     applyImported(payload);
     closeAllSheets();
     showToast('Imported');
-  } catch(e) { showToast('Invalid JSON', 'err'); }
+  } catch(e) { showToast('Import failed: ' + (e.message || 'Could not save imported data.'), 'err', 3600); }
 });
 
 /* XLSX — the ~1MB SheetJS library is only fetched when an export is requested,
