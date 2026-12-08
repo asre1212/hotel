@@ -1658,7 +1658,7 @@
  * iPhone web app, Luxury/Editorial. Voice assets load only when requested.
  * ============================================================ */
 
-const VERSION = "1.8.3";
+const VERSION = "1.8.4";
 document.getElementById('versionLabel').textContent = VERSION;
 
 const LS = {
@@ -1781,7 +1781,11 @@ function save(key, val) {
   try {
     if (key === LS.HOTELS) { JournalInbox.saveData(localStorage, val); autoBackup.capture(); }
     else localStorage.setItem(key, JSON.stringify(val));
-  } catch(e) { showToast('Could not save data. Export a backup and free device storage.', 'err'); }
+    return true;
+  } catch(e) {
+    showToast('Could not save data. Export a backup and free device storage.', 'err');
+    return false;
+  }
 }
 const hotelPhotoURL = blob => new Promise((resolve,reject)=>{
   const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);
@@ -2119,7 +2123,7 @@ function openDetail(id) {
   if (h.photos?.length) renderDetailPhotos(h.photos);
   $('#editFromDetail').onclick = () => { closeAllSheets(); setTimeout(() => openEdit(id), 300); };
   $('#delFromDetail').onclick  = () => {
-    if (confirm('Delete this entry?')) { deleteHotel(id); closeAllSheets(); }
+    if (confirm('Delete this entry?') && deleteHotel(id)) closeAllSheets();
   };
 }
 
@@ -2370,13 +2374,17 @@ $('#editForm').addEventListener('submit', e => {
   if (!entry.city || !entry.name) {
     showToast('City and hotel name required', 'err'); return;
   }
+  // Do not publish draft changes or remove saved photos before a verified save.
+  const hotels = state.hotels.slice();
   if (state.editingId) {
-    const i = state.hotels.findIndex(x => x.id === state.editingId);
-    if (i >= 0) state.hotels[i] = entry;
+    const i = hotels.findIndex(x => x.id === state.editingId);
+    if (i < 0) { showToast('This entry is no longer in the journal. Your draft is still open.', 'err'); return; }
+    hotels[i] = entry;
   } else {
-    state.hotels.push(entry);
+    hotels.push(entry);
   }
-  save(LS.HOTELS, state.hotels);
+  if (!save(LS.HOTELS, hotels)) return;
+  state.hotels = hotels;
   updateBrands();
   // Commit photo changes: keep new ones, purge the ones removed in this edit
   photoDeleteMany(removedPhotoIds);
@@ -2391,8 +2399,7 @@ $('#editForm').addEventListener('submit', e => {
 $('#deleteBtn').addEventListener('click', () => {
   if (!state.editingId) return;
   if (!confirm('Delete this entry?')) return;
-  deleteHotel(state.editingId);
-  closeAllSheets();
+  if (deleteHotel(state.editingId)) closeAllSheets();
 });
 
 /* Delete with a short undo window; photo blobs are only purged once it passes */
@@ -2405,26 +2412,35 @@ function finalizePendingDelete() {
 }
 function undoDelete() {
   if (!_pendingDelete) return;
-  clearTimeout(_pendingDelete.timer);
   const { hotel, index } = _pendingDelete;
+  const hotels = state.hotels.slice();
+  hotels.splice(Math.min(index, hotels.length), 0, hotel);
+  if (!save(LS.HOTELS, hotels)) {
+    clearTimeout(_pendingDelete.timer);
+    _pendingDelete.timer = setTimeout(finalizePendingDelete, 6000);
+    showToast('Could not restore the entry. Free device storage and retry Undo.', 'err', 6000, { label: 'Undo', fn: undoDelete });
+    return;
+  }
+  clearTimeout(_pendingDelete.timer);
   _pendingDelete = null;
-  state.hotels.splice(Math.min(index, state.hotels.length), 0, hotel);
-  save(LS.HOTELS, state.hotels);
+  state.hotels = hotels;
   updateBrands();
   render();
   showToast('Restored');
 }
 function deleteHotel(id) {
   const i = state.hotels.findIndex(x => x.id === id);
-  if (i < 0) return;
-  finalizePendingDelete(); // only one undo slot at a time
+  if (i < 0) return false;
   const hotel = state.hotels[i];
+  const hotels = state.hotels.filter((_, index) => index !== i);
+  if (!save(LS.HOTELS, hotels)) return false;
+  finalizePendingDelete(); // only one durable deletion undo slot at a time
+  state.hotels = hotels;
   _pendingDelete = { hotel, index: i, timer: setTimeout(finalizePendingDelete, 6000) };
-  state.hotels.splice(i, 1);
-  save(LS.HOTELS, state.hotels);
   updateBrands();
   render();
   showToast('Deleted', 'ok', 6000, { label: 'Undo', fn: undoDelete });
+  return true;
 }
 
 /* ---------- Top-level buttons ---------- */
@@ -2856,12 +2872,12 @@ $('#exportXlsxBtn').addEventListener('click', async () => {
 /* Wipe */
 $('#wipeBtn').addEventListener('click', () => {
   if (!confirm('Erase all local entries? This cannot be undone (on this device).')) return;
+  if (!save(LS.HOTELS, [])) return;
   finalizePendingDelete();
   state.hotels    = [];
   state.brands    = [];
   state.cities    = [];
   state.countries = [];
-  save(LS.HOTELS,    state.hotels);
   save(LS.BRANDS,    state.brands);
   save(LS.CITIES,    state.cities);
   save(LS.COUNTRIES, state.countries);
