@@ -125,7 +125,11 @@
         const data=await unpack(item);
         if(!w.confirm('Restore '+name+' from this file? It may replace the data this backup covers.'))return;
         const ok=await apply(data);if(ok===false)throw Error('Restore did not complete successfully.');
-        issue='Backup restored.';await capture();
+        const restored='Backup restored.';issue=restored;
+        try{
+          const copied=await capture(),detail=issue;
+          issue=restored+(detail===restored?'':' '+(copied?'':'Automatic folder backup needs attention: ')+detail);
+        }catch(e){issue=restored+' Automatic folder backup needs attention: '+(e.message||'Could not update the selected folder.');}
       }catch(e){issue=e.message||'Could not restore this file.';}
       await render();
     }

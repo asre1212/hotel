@@ -4,15 +4,16 @@ const fs=require('node:fs'),vm=require('node:vm');
 const {webcrypto,createHash}=require('node:crypto');
 const source=fs.readFileSync(require('node:path').join(__dirname,'..','auto-backup.js'),'utf8');
 const hash=data=>createHash('sha256').update(JSON.stringify(data)).digest('hex');
-function harness(){
+function harness({folderUnavailable=false,applyFails=false}={}){
  const elements=[],applied=[];let validated=0,confirmed=0,read=0;
  const document={body:{append(){}},createElement(tag){
   const element={tag,style:{},children:[],open:false,setAttribute(){},append(...children){this.children.push(...children);},replaceChildren(...children){this.children=children;},showModal(){this.open=true;},close(){this.open=false;}};
   elements.push(element);return element;
  }};
  const window={crypto:webcrypto,navigator:{},confirm(){confirmed++;return true;}};
+ if(folderUnavailable){window.showDirectoryPicker=async()=>{throw Error('Must not request a folder for manual restore');};window.indexedDB={open(){const request={error:Error('Synthetic folder metadata unavailable')};queueMicrotask(()=>request.onerror?.());return request;}};}
  vm.runInNewContext(source,{window,document,TextEncoder,Uint8Array,Blob});
- const api=window.AutoBackup.create({id:'hotel-journal',name:'Hotel Journal',read(){read++;return {};},validate(data){validated++;return {entries:data.entries};},apply(data){applied.push(data);}});
+ const api=window.AutoBackup.create({id:'hotel-journal',name:'Hotel Journal',read(){read++;return {};},validate(data){validated++;return {entries:data.entries};},apply(data){if(applyFails)throw Error('Synthetic local apply failure');applied.push(data);}});
  async function pick(item){
   api.open();await new Promise(resolve=>setImmediate(resolve));
   const input=elements.filter(e=>e.tag==='input').at(-1);
@@ -43,4 +44,13 @@ test('unsupported envelope is not applied even if digest is valid',async()=>{
 });
 test('capture without a configured external destination never reads notebook data',async()=>{
  const h=harness();assert.equal(await h.api.capture(),false);assert.equal(h.stats().read,0);
+});
+
+test('manual restore success remains distinct from unavailable automatic folder metadata',async()=>{
+ const h=harness({folderUnavailable:true});await h.pick(envelope({entries:[{name:'Synthetic restored hotel'}]}));
+ assert.equal(h.applied.length,1);assert.equal(h.stats().read,0);assert.match(h.status(),/^Backup restored\./);assert.match(h.status(),/folder.*metadata unavailable/i);
+});
+test('failed local restore never reports success when folder metadata is unavailable',async()=>{
+ const h=harness({folderUnavailable:true,applyFails:true});await h.pick(envelope({entries:[]}));
+ assert.equal(h.applied.length,0);assert.equal(h.stats().read,0);assert.equal(h.status(),'Synthetic local apply failure');
 });

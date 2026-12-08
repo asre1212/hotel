@@ -38,7 +38,7 @@ test('external folder keeps two verified distinct copies and restores previous w
  assert.deepEqual(saved.map(x=>x.seq),[2,3]);assert.deepEqual(saved.map(x=>x.data.entries[0]),['second','third']);
  for(const item of saved){assert.equal(item.format,'local-auto-backup');assert.equal(item.version,1);assert.equal(item.app,'hotel-journal');assert.equal(item.digest,createHash('sha256').update(JSON.stringify(item.data)).digest('hex'));}
  await h.click('Restore previous');assert.equal(h.applied.length,1);assert.equal(h.applied[0].entries[0],'second');
- assert.equal(h.files.size,2);assert.equal(h.stats().writes,4);
+ assert.equal(h.files.size,2);assert.equal(h.stats().writes,4);assert.match(h.status(),/^Backup restored\. Backup saved to the selected folder\./);
 });
 test('invalid folder slot is not overwritten and permission loss causes no notebook read or write',async()=>{
  const h=setup();await h.open();await h.click('Choose backup folder');

@@ -1658,7 +1658,7 @@
  * iPhone web app, Luxury/Editorial. Voice assets load only when requested.
  * ============================================================ */
 
-const VERSION = "1.8.5";
+const VERSION = "1.8.6";
 document.getElementById('versionLabel').textContent = VERSION;
 
 const LS = {
@@ -1843,6 +1843,7 @@ const importSheet = $('#importSheet');
 const toast       = $('#toast');
 const syncBadge   = $('#syncBadge');
 const syncLabel   = $('#syncLabel');
+let importFileRead = 0;
 
 /* ---------- Sheet helpers ---------- */
 function openSheet(sheet) {
@@ -1852,6 +1853,7 @@ function openSheet(sheet) {
   document.body.style.overflow = 'hidden';
 }
 function closeAllSheets() {
+  importFileRead++;
   window.HotelVoice?.reset();
   discardPendingPhotos();
   scrim.classList.remove('show');
@@ -2808,12 +2810,13 @@ $('#importJsonBtn').addEventListener('click', () => {
 $('#pickFileBtn').addEventListener('click', () => $('#importFile').click());
 $('#importFile').addEventListener('change', async (e) => {
   const f = e.target.files?.[0];
+  e.target.value = '';
   if (!f) return;
+  const readId = ++importFileRead;
   try {
     const text = await f.text();
-    $('#importText').value = text;
-  } catch(err) { showToast('Could not read file', 'err'); }
-  e.target.value = '';
+    if (readId === importFileRead) $('#importText').value = text;
+  } catch(err) { if (readId === importFileRead) showToast('Could not read file', 'err'); }
 });
 
 $('#doImportBtn').addEventListener('click', () => {
