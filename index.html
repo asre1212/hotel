@@ -1599,7 +1599,7 @@
 
     <div class="settings-section">
       <h3>App <em>updates</em></h3>
-      <p>When you push a new version to GitHub, Hotel Journal can force-refresh its cache. Paste the <strong>raw</strong> URL to your <code>index.html</code> (https://raw.githubusercontent.com/&hellip;/main/index.html). It saves automatically &mdash; tap the &times; to clear and enter a new one.</p>
+      <p>When you publish a new version to GitHub, Hotel Journal can check for it and reload the app. Paste the <strong>raw</strong> URL to your <code>index.html</code> (https://raw.githubusercontent.com/&hellip;/main/index.html). It saves automatically &mdash; tap the &times; to clear and enter a new one.</p>
       <div class="field">
         <div class="field-head">
           <label for="s-rawurl">Raw index.html URL</label>
@@ -1658,7 +1658,7 @@
  * iPhone web app, Luxury/Editorial. Voice assets load only when requested.
  * ============================================================ */
 
-const VERSION = "1.8.2";
+const VERSION = "1.8.3";
 document.getElementById('versionLabel').textContent = VERSION;
 
 const LS = {
@@ -1881,6 +1881,7 @@ function showToast(msg, kind='ok', ms=2200, action=null) {
 
 /* ---------- Utilities ---------- */
 function formatRating(r) {
+  if (r == null || r === '') return '—';
   const n = Number(r);
   if (!isFinite(n)) return '—';
   // Up to 2 decimals, trim trailing zeros, but keep at least one decimal for elegance when non-integer
@@ -2903,23 +2904,15 @@ async function checkForUpdate(silent=false) {
   }
 }
 async function forceReload() {
-  try {
-    if ('caches' in window) {
-      const names = await caches.keys();
-      await Promise.all(names.map(n => caches.delete(n)));
-    }
-    if ('serviceWorker' in navigator) {
-      const regs = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.map(r => r.unregister()));
-    }
-  } catch(e) { /* ignore */ }
+  // Hotel owns no app-shell service worker or Cache Storage namespace.
+  // Keep healthy offline copies and other apps on this origin intact.
   const url = new URL(window.location.href);
   url.searchParams.set('cb', Date.now().toString());
   window.location.replace(url.toString());
 }
 $('#checkUpdateBtn').addEventListener('click', () => checkForUpdate(false));
 $('#forceUpdateBtn').addEventListener('click', () => {
-  if (confirm('Force-reload the app (clears cache)?')) forceReload();
+  if (confirm('Reload the app now?')) forceReload();
 });
 
 /* ============================================================
