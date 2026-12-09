@@ -1672,7 +1672,7 @@
  * iPhone web app, Luxury/Editorial. Voice assets load only when requested.
  * ============================================================ */
 
-const VERSION = "1.8.8";
+const VERSION = "1.8.9";
 document.getElementById('versionLabel').textContent = VERSION;
 
 const LS = {
@@ -2469,8 +2469,10 @@ $('#editForm').addEventListener('submit', e => {
   if (!save(LS.HOTELS, hotels)) return;
   state.hotels = hotels;
   updateBrands();
-  // Commit photo changes: keep new ones, purge the ones removed in this edit
-  photoDeleteMany(removedPhotoIds);
+  // A restored/imported photo may be shared by another saved entry or Undo.
+  const referencedPhotos = new Set(state.hotels.flatMap(h => h.photos || []));
+  for (const id of _pendingDelete?.hotel.photos || []) referencedPhotos.add(id);
+  photoDeleteMany(removedPhotoIds.filter(id => !referencedPhotos.has(id)));
   newPhotoIds = [];
   removedPhotoIds = [];
   closeAllSheets();
