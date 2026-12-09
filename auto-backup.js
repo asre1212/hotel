@@ -32,8 +32,10 @@
       else await settings(s=>s.delete(id));
       config=next;opening=Promise.resolve(next);
     }
-    function unpack(item){
+    async function unpack(item){
       if(!item||item.format!==format||item.version!==version||item.app!==id||typeof item.savedAt!=='string'||!Number.isSafeInteger(item.seq)||item.seq<1)throw Error('Not an Auto Backup for '+name+'.');
+      // Hash the writer's exact payload before the adapter can normalize it.
+      if(typeof item.digest!=='string'||!/^[a-f0-9]{64}$/.test(item.digest)||await digest(item.data)!==item.digest)throw Error('Backup failed verification. Its contents were not changed.');
       return validate(item.data);
     }
     async function digest(data){
@@ -52,8 +54,7 @@
         const raw=await file.text();let item;
         try{item=JSON.parse(raw);}catch{throw Error('A backup filename is already in use. Its contents were not changed.');}
         if(item?.folderToken!==c.token||item?.app!==id)throw Error('A backup filename is already in use. Its contents were not changed.');
-        unpack(item);
-        if(await digest(item.data)!==item.digest)throw Error('An existing backup failed verification and was not overwritten.');
+        await unpack(item);
         out.push({slot,handle,item});
       }
       return out.sort((a,b)=>b.item.seq-a.item.seq);
@@ -121,10 +122,15 @@
     }
     async function restore(item){
       try{
-        const data=unpack(item);
+        const data=await unpack(item);
         if(!w.confirm('Restore '+name+' from this file? It may replace the data this backup covers.'))return;
         const ok=await apply(data);if(ok===false)throw Error('Restore did not complete successfully.');
-        issue='Backup restored.';await capture();
+        // Optional adapter warning describes a committed restore, not an apply failure.
+        const restored='Backup restored.'+(typeof ok?.warning==='string'?' '+ok.warning:'');issue=restored;
+        try{
+          const copied=await capture(),detail=issue;
+          issue=restored+(detail===restored?'':' '+(copied?'':'Automatic folder backup needs attention: ')+detail);
+        }catch(e){issue=restored+' Automatic folder backup needs attention: '+(e.message||'Could not update the selected folder.');}
       }catch(e){issue=e.message||'Could not restore this file.';}
       await render();
     }

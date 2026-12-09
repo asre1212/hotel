@@ -97,6 +97,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 12px;
     padding: 14px 12px 8px 20px;
     border-bottom: 1px solid var(--hairline-soft);
@@ -108,7 +109,8 @@
     line-height: 1;
     margin: 0;
     letter-spacing: -0.01em;
-    white-space: nowrap;
+    white-space: normal;
+    min-width: 0; overflow-wrap: anywhere;
   }
   .masthead h1 em {
     font-style: italic;
@@ -116,6 +118,7 @@
     color: var(--gold-ink);
   }
   .mast-right {
+    flex: 0 0 auto; max-width: 100%;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -154,7 +157,7 @@
 
   /* ---------- Toolbar ---------- */
   .toolbar {
-    display: flex;
+    display: flex; flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     padding: 10px 20px 4px;
@@ -217,13 +220,15 @@
   .sort-toggle[data-sort="brand"]   .slider { transform: translateX(100%); }
   .sort-toggle[data-sort="country"] .slider { transform: translateX(200%); }
   .sort-toggle[data-sort="rating"]  .slider { transform: translateX(300%); }
-  .sort-toggle button { flex: 1; text-align: center; }
+  .sort-toggle { flex: 1 1 auto; min-width: 0; }
+  .sort-toggle button { flex: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; text-align: center; }
 
   .toolbar-right {
+    min-width: 0; max-width: 100%;
     display: flex;
     align-items: center;
     gap: 6px;
-    flex: 0 0 auto;
+    flex: 0 1 auto;
   }
   .search-btn {
     width: 32px; height: 32px;
@@ -322,6 +327,7 @@
     to { opacity: 1; transform: translateY(0); }
   }
   .entry:active { background: var(--surface-muted); }
+  .entry:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: -3px; }
 
   .entry .hotel-name {
     font-family: var(--serif);
@@ -855,6 +861,7 @@
     font-style: italic; color: var(--gold-ink);
   }
   .settings-section p {
+    overflow-wrap: anywhere;
     font-size: 13px;
     line-height: 1.55;
     color: var(--muted-fg);
@@ -1063,8 +1070,13 @@
     background: var(--surface-muted);
   }
 
+  .photo-view { display: block; padding: 0; border: 0; border-radius: 8px; cursor: pointer; flex: 0 0 auto; }
+  .photo-view img { display: block; }
+  .photo-thumb > .photo-view { width: 100%; height: 100%; }
+  .photo-view:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: -3px; }
   .lightbox {
-    position: fixed; inset: 0;
+    position: fixed; inset: 0; width: 100vw; height: 100dvh;
+    max-width: none; max-height: none; margin: 0; border: 0;
     background: rgba(20,18,16,0.92);
     display: none;
     align-items: center;
@@ -1072,7 +1084,9 @@
     z-index: 200;
     padding: 20px;
   }
-  .lightbox.show { display: flex; }
+  .lightbox[open] { display: flex; }
+  .lightbox-close { position: absolute; top: 12px; right: 12px; min-width: 44px; min-height: 44px; color: #fff; background: #322e2b; border: 1px solid #fff; border-radius: 50%; font-size: 28px; line-height: 1; cursor: pointer; }
+  .lightbox-close:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
   .lightbox img {
     max-width: 100%;
     max-height: 100%;
@@ -1136,233 +1150,12 @@
     .field-row { grid-template-columns: 1fr; gap: 16px; }
   }
 </style>
-<!-- Seasonal launch splash: self-contained for reliable cached startup. -->
-<style id="seasonal-splash-styles">
-#seasonal-splash {
-  --sp-bg:#f4eee3; --sp-ink:#32261e; --sp-accent:#a56440; --sp-soft:#e8d5b7;
-  position:fixed; inset:0; z-index:2147483647; width:100%; height:100%;
-  max-width:none; max-height:none; margin:0; border:0; padding:0;
-  background:var(--sp-bg); color:var(--sp-ink); overflow:hidden;
-  box-sizing:border-box; overscroll-behavior:none;
-  animation:sp-exit 2000ms linear both;
-}
-#seasonal-splash::backdrop { background:var(--sp-bg); }
-#seasonal-splash *, #seasonal-splash *::before, #seasonal-splash *::after { box-sizing:border-box; }
-#seasonal-splash .sp-content {
-  position:relative; display:flex; flex-direction:column; align-items:center;
-  justify-content:center; width:min(100%,480px); height:100%; margin:auto;
-  padding:max(28px,env(safe-area-inset-top)) 28px max(28px,env(safe-area-inset-bottom));
-  text-align:center; font-family:Georgia,'Times New Roman',serif;
-}
-#seasonal-splash .sp-kicker, #seasonal-splash .sp-season, #seasonal-splash .sp-foot {
-  font:500 10px/1.5 -apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif;
-  letter-spacing:.23em; text-transform:uppercase;
-}
-#seasonal-splash .sp-kicker { margin:0 0 25px; opacity:.76; }
-#seasonal-splash .sp-brand { font-size:52px; line-height:.96; font-weight:400; letter-spacing:-.04em; margin:0; color:inherit; }
-#seasonal-splash .sp-season { display:flex; align-items:center; gap:12px; margin:20px 0 0; color:var(--sp-accent); letter-spacing:.14em; }
-#seasonal-splash .sp-season::before,#seasonal-splash .sp-season::after { content:''; height:1px; width:24px; background:currentColor; opacity:.6; }
-#seasonal-splash .sp-art { width:min(74vw,300px); height:min(74vw,300px); margin:12px 0 4px; flex-shrink:0; }
-#seasonal-splash .sp-art svg { display:block; width:100%; height:100%; overflow:visible; }
-#seasonal-splash .sp-tagline { font:italic 22px/1.25 Georgia,'Times New Roman',serif; letter-spacing:-.02em; margin:8px 0 0; }
-#seasonal-splash .sp-foot { margin:18px 0 0; font-size:9px; letter-spacing:.19em; opacity:.65; }
-#seasonal-splash .sp-progress { width:54px; height:2px; background:var(--sp-soft); overflow:hidden; margin-top:26px; }
-#seasonal-splash .sp-progress::after { content:''; display:block; height:100%; background:var(--sp-accent); transform-origin:left; animation:sp-progress 1840ms linear both; }
-#seasonal-splash[data-app="coffee"] .sp-brand { font-weight:700; font-size:45px; line-height:.97; letter-spacing:-.055em; max-width:290px; padding:14px 0; border-block:2px solid var(--sp-ink); }
-#seasonal-splash[data-app="coffee"] .sp-kicker { font-family:ui-monospace,Menlo,monospace; font-size:9px; margin-bottom:15px; }
-#seasonal-splash[data-app="coffee"] .sp-content::before { content:''; position:absolute; inset:18px; border:1px solid var(--sp-ink); opacity:.18; pointer-events:none; }
-#seasonal-splash[data-app="wine"] .sp-brand { font-size:70px; }
-#seasonal-splash[data-app="wine"] .sp-art { width:min(78vw,320px); height:min(78vw,320px); }
-#seasonal-splash[data-app="hotel"] .sp-brand { font-size:45px; max-width:260px; line-height:1.08; }
-#seasonal-splash[data-app="hotel"] .sp-content::before { content:''; position:absolute; inset:24px; border:1px solid var(--sp-accent); opacity:.3; pointer-events:none; }
-#seasonal-splash .sp-steam { fill:none; stroke:var(--sp-accent); stroke-width:2.5; stroke-linecap:round; animation:sp-steam 1600ms ease-in-out both; }
-#seasonal-splash .sp-steam:nth-child(2) { animation-delay:120ms; }
-#seasonal-splash .sp-steam:nth-child(3) { animation-delay:240ms; }
-#seasonal-splash .sp-cup { animation:sp-rise 750ms cubic-bezier(.2,.7,.2,1) both; }
-#seasonal-splash .sp-bean { transform-box:fill-box; transform-origin:center; animation:sp-bean 1200ms ease-out both; }
-#seasonal-splash .sp-glass { transform-origin:150px 260px; animation:sp-swirl 1700ms ease-in-out both; }
-#seasonal-splash .sp-liquid { transform-origin:150px 150px; animation:sp-liquid 1500ms ease-in-out both; }
-#seasonal-splash .sp-door { transform-origin:99px 210px; animation:sp-door 1300ms cubic-bezier(.2,.7,.2,1) both; }
-#seasonal-splash .sp-key { transform-origin:218px 132px; animation:sp-key 1700ms cubic-bezier(.2,.7,.2,1) both; }
-#seasonal-splash .sp-detail { transform-box:fill-box; transform-origin:center; animation:sp-detail 1250ms ease-out both; }
-@keyframes sp-exit { 0%,92% { opacity:1; visibility:visible; } 100% { opacity:0; visibility:hidden; } }
-@keyframes sp-progress { from { transform:scaleX(0); } to { transform:scaleX(1); } }
-@keyframes sp-rise { from { opacity:0; transform:translateY(15px); } to { opacity:1; transform:translateY(0); } }
-@keyframes sp-steam { 0% { opacity:0; transform:translateY(12px); } 45%,75% { opacity:.8; } 100% { opacity:.4; transform:translateY(-9px); } }
-@keyframes sp-bean { from { opacity:0; transform:translate(8px,-18px) rotate(-40deg); } to { opacity:1; transform:translate(0,0) rotate(0); } }
-@keyframes sp-swirl { 0% { transform:rotate(-9deg); opacity:0; } 30% { opacity:1; transform:rotate(7deg); } 65% { transform:rotate(-4deg); } 100% { transform:rotate(0); } }
-@keyframes sp-liquid { 0% { transform:translateY(13px) rotate(7deg); } 40% { transform:translateY(-3px) rotate(-5deg); } 100% { transform:translateY(0) rotate(0); } }
-@keyframes sp-door { from { transform:scaleX(1); } to { transform:scaleX(.38); } }
-@keyframes sp-key { 0% { opacity:0; transform:translate(14px,-18px) rotate(-18deg); } 35% { opacity:1; transform:rotate(10deg); } 70% { transform:rotate(-5deg); } 100% { transform:rotate(0); } }
-@keyframes sp-detail { from { opacity:0; transform:scale(.8) translateY(7px); } to { opacity:1; transform:scale(1) translateY(0); } }
-@media(max-height:650px) {
-  #seasonal-splash .sp-art,#seasonal-splash[data-app="wine"] .sp-art { width:210px; height:210px; margin-block:0; }
-  #seasonal-splash .sp-kicker { margin-bottom:12px; }
-  #seasonal-splash .sp-brand,#seasonal-splash[data-app="coffee"] .sp-brand,#seasonal-splash[data-app="hotel"] .sp-brand { font-size:36px; }
-  #seasonal-splash .sp-season { margin-top:12px; }
-  #seasonal-splash .sp-progress { margin-top:14px; }
-}
-@media(max-height:450px) {
-  #seasonal-splash .sp-content { display:grid; width:min(100%,650px); grid-template-columns:1fr 1fr; gap:8px 24px; align-content:center; }
-  #seasonal-splash .sp-art,#seasonal-splash[data-app="wine"] .sp-art { grid-column:1; grid-row:1/7; width:190px; height:190px; justify-self:center; }
-  #seasonal-splash .sp-kicker,#seasonal-splash .sp-brand,#seasonal-splash .sp-season,#seasonal-splash .sp-tagline,#seasonal-splash .sp-foot,#seasonal-splash .sp-progress { grid-column:2; margin:0; justify-self:center; }
-  #seasonal-splash .sp-foot { display:none; }
-}
-@media(prefers-reduced-motion:reduce) {
-  #seasonal-splash { animation:sp-still-exit 2000ms step-end both; }
-  #seasonal-splash .sp-art *,#seasonal-splash .sp-progress::after { animation:none!important; }
-  #seasonal-splash .sp-door { transform:scaleX(.38); }
-  #seasonal-splash .sp-progress::after { transform:scaleX(1); }
-}
-@keyframes sp-still-exit { 0% { visibility:visible; } 100% { visibility:hidden; } }
-</style>
 <link rel="stylesheet" href="assistant-inbox.css?v=1">
 <script src="assistant-inbox-core.js?v=1"></script>
 <script src="assistant-inbox.js?v=1"></script>
 <script>window.JournalInbox = AssistantInboxCore("hotel");</script>
 </head>
 <body>
-<script id="seasonal-splash-script">
-/* Seasonal launch artwork. No saved journal data is read or written. */
-(function () {
-  'use strict';
-  const config = {"id":"hotel","title":"Hotel Journal","kicker":"PLACES THAT STAY WITH YOU","footer":"ARRIVE · EXPLORE · REMEMBER","palettes":{"newyear":["#192738","#fff0d3","#dcba72","#3c4c60"],"christmas":["#203c3b","#f8eed8","#c9ad73","#44605a"],"halloween":["#242b32","#f7e9d7","#cc9f68","#3e4a51"],"valentine":["#f7e9eb","#663948","#a85870","#e6c5ce"],"july4":["#f5f0e6","#283f59","#a84945","#cbd2d9"],"generic":["#f5f0e7","#343c3a","#947745","#e5dcc9"],"winter":["#eaf0f1","#2a424c","#788c8b","#d1dfe0"],"spring":["#edf0e5","#394b3c","#7c875c","#d9dfc7"],"summer":["#ecf2ed","#2f4f50","#a18a51","#d1e0d8"],"autumn":["#f1eade","#484334","#99804e","#ded2b8"]},"taglines":{"generic":"Check in to something lovely.","winter":"Somewhere warm awaits.","spring":"Open the door to somewhere new.","summer":"Your next escape awaits.","autumn":"A change of scenery.","halloween":"A stay with a little mystery.","christmas":"A warm welcome, wherever you are.","newyear":"New year. New places.","valentine":"A little getaway for two.","july4":"Room for a little adventure."}};
-  const DURATION = 2000;
-  const themes = {
-    generic: ['The everyday edition', 'A moment worth keeping.'],
-    winter: ['Winter', 'A little warmth.'],
-    spring: ['Spring', 'Something fresh awaits.'],
-    summer: ['Summer', 'Take the slow way.'],
-    autumn: ['Autumn', 'Savor the change.'],
-    halloween: ['Halloween', 'A little after-dark magic.'],
-    christmas: ['Christmas', 'A season to remember.'],
-    newyear: ['New Year', 'To new beginnings.'],
-    valentine: ['Valentine’s Day', 'For the love of it.'],
-    july4: ['July 4th', 'A little celebration.']
-  };
-  function themeForDate(date) {
-    if (!Number.isFinite(date.getTime())) return 'generic';
-    const parts = new Intl.DateTimeFormat('en-US', {timeZone:'America/New_York', month:'numeric', day:'numeric'}).formatToParts(date);
-    const month = Number(parts.find(p => p.type === 'month').value);
-    const day = Number(parts.find(p => p.type === 'day').value);
-    const md = month * 100 + day;
-    if (md >= 1227 || md <= 103) return 'newyear';
-    if (md >= 207 && md <= 215) return 'valentine';
-    if (md >= 627 && md <= 707) return 'july4';
-    if (md >= 1018 && md <= 1101) return 'halloween';
-    if (md >= 1210 && md <= 1226) return 'christmas';
-    if (month >= 3 && month <= 5) return 'spring';
-    if (month >= 6 && month <= 8) return 'summer';
-    if (month >= 9 && month <= 11) return 'autumn';
-    return 'winter';
-  }
-  function emblem(id) {
-    // All emblems share a 40 × 40 viewBox; they live on a cup, bottle label or key tag.
-    const g = '<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">';
-    const star = '<path d="m20 4 4 10 11 1-8 7 2 11-9-6-9 6 2-11-8-7 11-1Z"/>';
-    const art = {
-      generic: '<path d="M12 28C3 17 17 4 28 12c9 11-5 24-16 16Z"/><path d="M13 28c-2-9 15-8 14-17"/>',
-      winter: '<path d="M20 3v34M5 11l30 18M5 29 35 11M14 7l6 6 6-6M14 33l6-6 6 6M6 18l8-2-1-8M34 22l-8 2 1 8M6 22l8 2-1 8M34 18l-8-2 1-8"/>',
-      spring: '<path d="M20 22v15m0-5c-9 0-12-5-12-5 7-2 12 5 12 5m0-2c8 0 11-5 11-5-7-1-11 5-11 5"/><path d="M20 9c-9-16-19 2-8 6-14 4 1 17 8 7 7 10 22-3 8-7C39 11 29-7 20 9Z"/><circle cx="20" cy="15" r="4"/>',
-      summer: '<circle cx="20" cy="20" r="8"/><path d="M20 2v5m0 26v5M2 20h5m26 0h5M7 7l4 4m18 18 4 4M7 33l4-4m18-18 4-4"/>',
-      autumn: '<path d="M30 5C9 4 2 20 12 29S36 23 30 5ZM8 35 28 10m-8 10-8-1m11-3 1 9"/>',
-      halloween: '<path d="M20 12q-3-7 4-8"/><ellipse cx="20" cy="24" rx="16" ry="12"/><ellipse cx="20" cy="24" rx="8" ry="12"/><path d="m11 22 4-4 3 5m4 0 3-5 4 4m-15 5q6 6 12 0"/>',
-      christmas: '<path d="m20 5 10 13h-5l10 13H5l10-13h-5ZM20 31v6m-7-13 14 3"/><circle cx="20" cy="4" r="2"/>',
-      newyear: star + '<path d="M3 3l3 3m28-3-3 3M4 34l-2 3m34-3 2 3"/>',
-      valentine: '<path d="M20 34C10 27 3 21 3 13 3 3 15 0 20 10 25 0 37 3 37 13c0 8-7 14-17 21Z"/>',
-      july4: star + '<path d="M8 37h24M12 2l-3-2m19 2 3-2"/>'
-    };
-    return g + (art[id] || art.generic) + '</g>';
-  }
-  function artwork(id) {
-    const badge = emblem(id);
-    const top = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" aria-hidden="true" focusable="false">';
-    if (config.id === 'coffee') return top + `
-      <circle cx="150" cy="160" r="100" fill="var(--sp-soft)" opacity=".35"/>
-      <path d="M40 249h220M56 255h188" stroke="var(--sp-ink)" stroke-width=".7" opacity=".3"/>
-      <g class="sp-cup"><ellipse cx="145" cy="234" rx="88" ry="12" fill="var(--sp-soft)" stroke="var(--sp-ink)" stroke-width="1.4"/>
-      <path d="M207 143h12c37 0 34 58-5 58h-12" fill="none" stroke="var(--sp-ink)" stroke-width="9"/>
-      <path d="M207 143h12c37 0 34 58-5 58h-12" fill="none" stroke="var(--sp-bg)" stroke-width="5"/>
-      <path d="M77 133h133l-10 66q-5 31-56 32-51-1-57-32Z" fill="var(--sp-bg)" stroke="var(--sp-ink)" stroke-width="2"/>
-      <path d="m92 149 6 45q3 19 18 23" fill="none" stroke="var(--sp-soft)" stroke-width="5"/>
-      <ellipse cx="144" cy="133" rx="67" ry="15" fill="var(--sp-soft)" stroke="var(--sp-ink)" stroke-width="2"/>
-      <ellipse cx="144" cy="135" rx="58" ry="9" fill="var(--sp-ink)"/><path d="M108 135q26-9 61-1" fill="none" stroke="var(--sp-accent)" stroke-width="2"/>
-      <g transform="translate(125 163)" color="var(--sp-accent)">${badge}</g></g>
-      <g><path class="sp-steam" d="M119 109c-18-22 19-24 2-47"/><path class="sp-steam" d="M144 103c-18-24 19-27 3-51"/><path class="sp-steam" d="M169 109c-17-21 18-23 4-45"/></g>
-      <g class="sp-bean" fill="var(--sp-ink)"><ellipse cx="233" cy="232" rx="9" ry="14" transform="rotate(40 233 232)"/><path d="M241 222q-11 6-16 20" fill="none" stroke="var(--sp-bg)" stroke-width="1.5"/></g></svg>`;
-    if (config.id === 'wine') return top + `
-      <rect x="51" y="25" width="198" height="244" rx="99" fill="var(--sp-soft)" opacity=".25"/>
-      <path d="M70 226V98a80 80 0 0 1 160 0v128" fill="none" stroke="var(--sp-accent)" stroke-width=".8" opacity=".45"/>
-      <g class="sp-detail"><path d="M210 81V48h19v33l10 18v132h-39V99Z" fill="var(--sp-soft)" stroke="var(--sp-accent)" stroke-width="1.4"/>
-      <path d="M210 51h19M210 57h19" stroke="var(--sp-accent)"/><rect x="202" y="128" width="35" height="52" rx="1" fill="var(--sp-bg)"/>
-      <g transform="translate(204 137) scale(.78)" color="var(--sp-accent)">${badge}</g></g>
-      <g class="sp-glass"><defs><clipPath id="sp-bowl"><path d="M91 76h98l7 58c4 41-17 61-56 61s-60-20-56-61Z"/></clipPath></defs>
-      <path d="M91 76h98l7 58c4 41-17 61-56 61s-60-20-56-61Z" fill="var(--sp-bg)"/>
-      <g clip-path="url(#sp-bowl)"><g class="sp-liquid"><path d="M72 133q32-19 69-1t66-1v78H72Z" fill="var(--sp-accent)"/><path d="M75 135q34-19 68-1t66-1" fill="none" stroke="var(--sp-soft)" stroke-width="3" opacity=".75"/></g></g>
-      <path d="M91 76h98l7 58c4 41-17 61-56 61s-60-20-56-61Z" fill="none" stroke="var(--sp-ink)" stroke-width="1.6"/>
-      <path d="M140 195v56m-31 4q31-9 62 0Z" fill="var(--sp-bg)" stroke="var(--sp-ink)" stroke-width="1.8"/>
-      <path d="M99 86 95 125" fill="none" stroke="var(--sp-soft)" stroke-width="3" stroke-linecap="round"/>
-      <path d="M99 148q0 25 19 32" fill="none" stroke="var(--sp-bg)" stroke-width="2" opacity=".6"/></g>
-      <path d="M49 265h202" stroke="var(--sp-ink)" stroke-width=".6" opacity=".35"/></svg>`;
-    return top + `
-      <path d="M72 248V101a63 63 0 0 1 126 0v147Z" fill="var(--sp-soft)" opacity=".45"/>
-      <path d="M83 246V103a52 52 0 0 1 104 0v143Z" fill="none" stroke="var(--sp-accent)" stroke-width="1.2"/>
-      <path d="M99 241V107a36 36 0 0 1 72 0v134Z" fill="var(--sp-accent)" opacity=".8"/>
-      <path d="m103 241 68-19v19Z" fill="var(--sp-soft)"/>
-      <g class="sp-door"><path d="M99 241V107a36 36 0 0 1 72 0v134Z" fill="var(--sp-ink)" stroke="var(--sp-accent)" stroke-width="1.6"/>
-      <path d="M107 232V110a28 28 0 0 1 56 0v122Z" fill="none" stroke="var(--sp-soft)" stroke-width=".8"/>
-      <circle cx="156" cy="173" r="3" fill="var(--sp-accent)"/></g>
-      <path d="M66 248h138M59 255h152" stroke="var(--sp-accent)" stroke-width="1.4"/>
-      <g class="sp-key"><circle cx="218" cy="124" r="12" fill="none" stroke="var(--sp-accent)" stroke-width="2"/>
-      <path d="M218 136v31m0-8h9m-9-8h7" fill="none" stroke="var(--sp-accent)" stroke-width="4" stroke-linejoin="round"/>
-      <path d="m218 129 23 22v56l-23 16-23-16v-56Z" fill="var(--sp-bg)" stroke="var(--sp-accent)" stroke-width="1.5"/>
-      <path d="m218 139 16 16v48l-16 11-16-11v-48Z" fill="var(--sp-soft)" opacity=".6"/>
-      <g transform="translate(202 165) scale(.8)" color="var(--sp-accent)">${badge}</g><circle cx="218" cy="147" r="2" fill="var(--sp-accent)"/></g>
-      <g class="sp-detail" fill="none" stroke="var(--sp-accent)" stroke-width="1.3"><path d="M46 143v20m-10-10h20M216 68v14m-7-7h14"/></g></svg>`;
-  }
-  function launch() {
-    // A fresh installed-app document is the closest browser signal to an icon launch.
-    // Resuming a live app has no reliable icon-tap event, so never replay on focus/visibility.
-    const installed = navigator.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches || window.matchMedia?.('(display-mode: window-controls-overlay)').matches;
-    const nav = window.performance?.getEntriesByType?.('navigation')[0];
-    if (!installed || nav?.type === 'reload' || nav?.type === 'back_forward' || document.prerendering) return;
-    if (document.hidden) {
-      const visible = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', visible); show(); } };
-      document.addEventListener('visibilitychange', visible);
-    } else show();
-  }
-  function show() {
-    if (document.getElementById('seasonal-splash')) return;
-    const id = themeForDate(new Date());
-    const theme = themes[id];
-    const palette = config.palettes[id] || config.palettes.generic;
-    const dialog = document.createElement('dialog');
-    if (typeof dialog.showModal !== 'function') return;
-    dialog.id = 'seasonal-splash'; dialog.dataset.app = config.id; dialog.dataset.theme = id;
-    dialog.setAttribute('aria-labelledby', 'sp-title'); dialog.setAttribute('aria-describedby', 'sp-description');
-    ['bg','ink','accent','soft'].forEach((key,i) => dialog.style.setProperty('--sp-' + key, palette[i]));
-    dialog.innerHTML = `<div class="sp-content"><p class="sp-kicker">${config.kicker}</p><h1 id="sp-title" class="sp-brand">${config.title}</h1><p class="sp-season">${theme[0]}</p><div class="sp-art">${artwork(id)}</div><p id="sp-description" class="sp-tagline">${config.taglines[id] || theme[1]}</p><p class="sp-foot">${config.footer}</p><div class="sp-progress" aria-hidden="true"></div></div>`;
-    let timer;
-    const previous = document.activeElement;
-    function dismiss() {
-      clearTimeout(timer);
-      document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('pagehide', dismiss);
-      if (dialog.open) dialog.close();
-      dialog.remove();
-      if (previous?.isConnected && previous !== document.body) previous.focus({preventScroll:true});
-    }
-    function onVisibility() { if (document.hidden) dismiss(); }
-    dialog.addEventListener('cancel', event => event.preventDefault());
-    document.body.appendChild(dialog);
-    try { dialog.showModal(); } catch (_) { dialog.remove(); return; }
-    timer = window.setTimeout(dismiss, DURATION);
-    document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('pagehide', dismiss, {once:true});
-  }
-  try { launch(); } catch (_) { document.getElementById('seasonal-splash')?.remove(); }
-})();
-</script>
 
 <div class="app">
   <header class="masthead">
@@ -1415,19 +1208,19 @@
 </div>
 
 <!-- Toast -->
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- Photo lightbox -->
-<div class="lightbox" id="lightbox"><img id="lightboxImg" alt="" /></div>
+<dialog class="lightbox" id="lightbox" aria-label="Photo preview"><button type="button" class="lightbox-close" id="lightboxClose" aria-label="Close photo" autofocus>&times;</button><img id="lightboxImg" alt="Hotel photo" /></dialog>
 
 <!-- Scrim -->
 <div class="scrim" id="scrim"></div>
 
 <!-- Edit / Add sheet -->
-<section class="sheet" id="editSheet" aria-hidden="true">
+<section class="sheet" id="editSheet" role="dialog" aria-labelledby="editTitle" aria-hidden="true" inert>
   <div class="handle"></div>
   <div class="sheet-head">
-    <div class="title" id="editTitle">New <em>entry</em></div>
+    <div class="title" id="editTitle" role="heading" aria-level="2" tabindex="-1">New <em>entry</em></div>
     <div class="entry-head-actions">
       <button type="button" class="voice-mic" id="voice-record" aria-label="Start voice recording" title="Start voice recording" aria-pressed="false" aria-expanded="false" aria-controls="voice-panel">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg>
@@ -1523,20 +1316,20 @@
 </section>
 
 <!-- Detail sheet -->
-<section class="sheet" id="detailSheet" aria-hidden="true">
+<section class="sheet" id="detailSheet" role="dialog" aria-labelledby="detailTitle" aria-hidden="true" inert>
   <div class="handle"></div>
   <div class="sheet-head">
-    <div class="title">The <em>entry</em></div>
+    <div class="title" id="detailTitle" role="heading" aria-level="2" tabindex="-1">The <em>entry</em></div>
     <button class="close" data-close>Close</button>
   </div>
   <div class="sheet-body" id="detailBody"></div>
 </section>
 
 <!-- Settings sheet -->
-<section class="sheet" id="settingsSheet" aria-hidden="true">
+<section class="sheet" id="settingsSheet" role="dialog" aria-labelledby="settingsTitle" aria-hidden="true" inert>
   <div class="handle"></div>
   <div class="sheet-head">
-    <div class="title">The <em>workings</em></div>
+    <div class="title" id="settingsTitle" role="heading" aria-level="2" tabindex="-1">The <em>workings</em></div>
     <button class="close" data-close>Close</button>
   </div>
   <div class="sheet-body">
@@ -1599,7 +1392,7 @@
 
     <div class="settings-section">
       <h3>App <em>updates</em></h3>
-      <p>When you push a new version to GitHub, Hotel Journal can force-refresh its cache. Paste the <strong>raw</strong> URL to your <code>index.html</code> (https://raw.githubusercontent.com/&hellip;/main/index.html). It saves automatically &mdash; tap the &times; to clear and enter a new one.</p>
+      <p>When you publish a new version to GitHub, Hotel Journal can check for it and reload the app. Paste the <strong>raw</strong> URL to your <code>index.html</code> (https://raw.githubusercontent.com/&hellip;/main/index.html). It saves automatically &mdash; tap the &times; to clear and enter a new one.</p>
       <div class="field">
         <div class="field-head">
           <label for="s-rawurl">Raw index.html URL</label>
@@ -1633,10 +1426,10 @@
 </section>
 
 <!-- Import paste sheet -->
-<section class="sheet" id="importSheet" aria-hidden="true">
+<section class="sheet" id="importSheet" role="dialog" aria-labelledby="importTitle" aria-hidden="true" inert>
   <div class="handle"></div>
   <div class="sheet-head">
-    <div class="title">Import <em>JSON</em></div>
+    <div class="title" id="importTitle" role="heading" aria-level="2" tabindex="-1">Import <em>JSON</em></div>
     <button class="close" data-close>Close</button>
   </div>
   <div class="sheet-body">
@@ -1644,7 +1437,7 @@
       Paste exported JSON below, or use the file picker. Importing replaces all local data.
     </p>
     <textarea class="textarea-block" id="importText" placeholder='{"hotels":[...],"brands":[...]}'></textarea>
-    <div class="row" style="margin-top:14px; display:flex; gap:10px;">
+    <div class="row" style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
       <button class="btn outline" id="pickFileBtn">Choose file&hellip;</button>
       <button class="btn primary" id="doImportBtn">Import</button>
     </div>
@@ -1658,7 +1451,7 @@
  * iPhone web app, Luxury/Editorial. Voice assets load only when requested.
  * ============================================================ */
 
-const VERSION = "1.8.2";
+const VERSION = "1.8.13";
 document.getElementById('versionLabel').textContent = VERSION;
 
 const LS = {
@@ -1781,7 +1574,11 @@ function save(key, val) {
   try {
     if (key === LS.HOTELS) { JournalInbox.saveData(localStorage, val); autoBackup.capture(); }
     else localStorage.setItem(key, JSON.stringify(val));
-  } catch(e) { showToast('Could not save data. Export a backup and free device storage.', 'err'); }
+    return true;
+  } catch(e) {
+    showToast('Could not save data. Export a backup and free device storage.', 'err');
+    return false;
+  }
 }
 const hotelPhotoURL = blob => new Promise((resolve,reject)=>{
   const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);
@@ -1818,7 +1615,8 @@ const autoBackup=window.AutoBackup.create({
    const hotels=raw.hotels.map(h=>({...h,photos:(h.photos||[]).map(id=>idMap.get(id)||id)}));
    try{JournalInbox.saveData(localStorage,hotels,raw.receipts);}
    catch(e){await photoDeleteMany([...idMap.values()]);throw e;}
-   state.hotels=hotels;updateAutocompleteLists();render();return true;
+   state.hotels=hotels;
+   return refreshCommittedJournal() || {warning:'The view could not refresh. Reload to view your restored journal.'};
  }
 });
 document.getElementById('autoBackupBtn').onclick=()=>autoBackup.open();
@@ -1839,30 +1637,74 @@ const importSheet = $('#importSheet');
 const toast       = $('#toast');
 const syncBadge   = $('#syncBadge');
 const syncLabel   = $('#syncLabel');
+let importFileRead = 0;
 
 /* ---------- Sheet helpers ---------- */
+const sheets = [editSheet, detailSheet, settingsSheet, importSheet];
+let sheetInvoker = null, sheetFocusGeneration = 0;
+const activeSheet = () => sheets.find(sheet => sheet.classList.contains('show'));
+function setSheetBackground(inert) {
+  document.querySelector('.app').inert = inert;
+  document.querySelector('.fab-wrap').inert = inert;
+  toast.inert = inert;
+}
 function openSheet(sheet) {
-  scrim.classList.add('show');
-  sheet.classList.add('show');
-  sheet.setAttribute('aria-hidden','false');
+  if (!activeSheet()) sheetInvoker = document.activeElement;
+  sheetFocusGeneration++;
+  sheets.forEach(item => {
+    const open = item === sheet;
+    item.classList.toggle('show', open); item.inert = !open;
+    item.setAttribute('aria-hidden', String(!open));
+    if (open) item.setAttribute('aria-modal', 'true'); else item.removeAttribute('aria-modal');
+  });
+  if (!sheet.querySelector('[data-sheet-status]')) {
+    const status = document.createElement('span'); status.dataset.sheetStatus = '';
+    status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
+    status.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+    sheet.append(status);
+  }
+  scrim.classList.add('show'); setSheetBackground(true);
   document.body.style.overflow = 'hidden';
+  sheet.querySelector('.title').focus({preventScroll:true});
 }
 function closeAllSheets() {
+  importFileRead++;
   window.HotelVoice?.reset();
   discardPendingPhotos();
+  const opener = sheetInvoker, generation = ++sheetFocusGeneration; sheetInvoker = null;
   scrim.classList.remove('show');
-  [editSheet, detailSheet, settingsSheet, importSheet].forEach(s => {
-    s.classList.remove('show');
-    s.setAttribute('aria-hidden','true');
+  sheets.forEach(sheet => {
+    sheet.classList.remove('show'); sheet.inert = true;
+    sheet.setAttribute('aria-hidden','true'); sheet.removeAttribute('aria-modal');
+    const status = sheet.querySelector('[data-sheet-status]'); if (status) status.textContent = '';
   });
-  document.body.style.overflow = '';
+  setSheetBackground(false); document.body.style.overflow = '';
+  queueMicrotask(() => {
+    if (generation !== sheetFocusGeneration || activeSheet() || document.querySelector('dialog[open]')) return;
+    const target = opener?.isConnected && opener.tabIndex >= 0 && !opener.closest('[inert]') ? opener : $('#addBtn');
+    target.focus({preventScroll:true});
+  });
 }
+document.addEventListener('keydown', event => {
+  const sheet = activeSheet();
+  if (event.key !== 'Tab' || !sheet || document.querySelector('dialog[open]')) return;
+  const controls = Array.from(sheet.querySelectorAll('button,input,select,textarea,a[href],summary,[tabindex]'))
+    .filter(el => el.tabIndex >= 0 && !el.disabled && !el.hidden && !el.closest('[hidden],[inert]') && el.getClientRects().length);
+  const first = controls[0], last = controls.at(-1), focused = document.activeElement;
+  if (!first) { event.preventDefault(); sheet.querySelector('.title').focus(); return; }
+  if (event.shiftKey ? focused === first || !controls.includes(focused) : focused === last || !sheet.contains(focused)) {
+    event.preventDefault(); (event.shiftKey ? last : first).focus({preventScroll:true});
+  }
+});
 scrim.addEventListener('click', closeAllSheets);
 $$('[data-close]').forEach(b => b.addEventListener('click', closeAllSheets));
 
 /* ---------- Toasts ---------- */
 let toastT;
 function showToast(msg, kind='ok', ms=2200, action=null) {
+  const sheet = activeSheet();
+  toast.setAttribute('aria-live', sheet ? 'off' : 'polite');
+  if (sheet) sheet.querySelector('[data-sheet-status]').textContent = msg;
   toast.innerHTML = '';
   const span = document.createElement('span');
   span.textContent = msg;
@@ -1881,6 +1723,7 @@ function showToast(msg, kind='ok', ms=2200, action=null) {
 
 /* ---------- Utilities ---------- */
 function formatRating(r) {
+  if (r == null || r === '') return '—';
   const n = Number(r);
   if (!isFinite(n)) return '—';
   // Up to 2 decimals, trim trailing zeros, but keep at least one decimal for elegance when non-integer
@@ -1912,6 +1755,12 @@ function updateAutocompleteLists() {
 
 // Backwards-compatible alias used elsewhere in the file
 const updateBrands = updateAutocompleteLists;
+
+// The journal is already durable here; a derived view failure is not a failed save.
+function refreshCommittedJournal() {
+  try { updateBrands(); render(); return true; }
+  catch (error) { console.error(error); return false; }
+}
 
 function renderDatalists() {
   const opts = arr => arr.map(v => `<option value="${escapeAttr(v)}"></option>`).join('');
@@ -2046,6 +1895,9 @@ function render() {
   // click → detail
   $$('#list .entry').forEach(el => {
     el.addEventListener('click', () => openDetail(el.dataset.id));
+    el.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openDetail(el.dataset.id); }
+    });
   });
 }
 
@@ -2074,7 +1926,7 @@ function entryHTML(h, keyShown, rank=null) {
     : `<div class="rating"><div class="n">${formatRating(h.rating)}</div><div class="of">/ 5</div></div>`;
 
   return `
-    <article class="entry${isWish ? ' is-wishlist' : ''}" data-id="${h.id}">
+    <article class="entry${isWish ? ' is-wishlist' : ''}" data-id="${h.id}" role="button" tabindex="0" aria-label="View ${escapeAttr(h.name || 'Untitled')}">
       <div>
         <h3 class="hotel-name">${rank ? `<span class="rank">${rank}.</span>` : ''}${escapeHtml(h.name||'Untitled')}</h3>
         <div class="hotel-meta">${metaHtml}</div>
@@ -2118,7 +1970,7 @@ function openDetail(id) {
   if (h.photos?.length) renderDetailPhotos(h.photos);
   $('#editFromDetail').onclick = () => { closeAllSheets(); setTimeout(() => openEdit(id), 300); };
   $('#delFromDetail').onclick  = () => {
-    if (confirm('Delete this entry?')) { deleteHotel(id); closeAllSheets(); }
+    if (confirm('Delete this entry?') && deleteHotel(id)) closeAllSheets();
   };
 }
 
@@ -2128,13 +1980,13 @@ async function renderDetailPhotos(ids) {
   if (!strip) return;
   _detailUrls.splice(0).forEach(u => URL.revokeObjectURL(u));
   const recs = await Promise.all(ids.map(id => photoGet(id).catch(() => null)));
-  strip.innerHTML = recs.filter(Boolean).map(rec => {
+  strip.innerHTML = recs.filter(Boolean).map((rec, index) => {
     const u = URL.createObjectURL(rec.thumb || rec.full);
     _detailUrls.push(u);
-    return `<img src="${u}" data-pid="${rec.id}" alt="Photo" loading="lazy" />`;
+    return `<button type="button" class="photo-view" data-pid="${rec.id}" aria-label="View photo ${index + 1}"><img src="${u}" alt="Hotel photo ${index + 1}" loading="lazy" /></button>`;
   }).join('');
-  strip.querySelectorAll('img').forEach(img => {
-    img.onclick = () => openLightbox(img.dataset.pid);
+  strip.querySelectorAll('.photo-view').forEach(button => {
+    button.onclick = () => openLightbox(button.dataset.pid, button);
   });
 }
 
@@ -2166,6 +2018,7 @@ let editPhotos = [];       // photo ids attached to the entry being edited
 let newPhotoIds = [];      // added during this edit; deleted from IDB if the sheet is cancelled
 let removedPhotoIds = [];  // pre-existing ids removed during this edit; deleted from IDB on save
 const _photoUrls = [];     // object URLs to revoke on re-render
+let photoDraft = 0, pendingPhotoAdds = 0, photoGridRender = 0;
 
 function revokePhotoUrls() {
   _photoUrls.splice(0).forEach(u => URL.revokeObjectURL(u));
@@ -2176,21 +2029,23 @@ function trackUrl(blob) {
   return u;
 }
 function discardPendingPhotos() {
+  photoDraft++; photoGridRender++; pendingPhotoAdds = 0;
   if (newPhotoIds.length) photoDeleteMany(newPhotoIds.splice(0));
   removedPhotoIds = [];
   revokePhotoUrls();
 }
 
 async function renderPhotoGrid() {
-  const grid = $('#photoGrid');
-  revokePhotoUrls();
+  const grid = $('#photoGrid'), generation = photoDraft, renderId = ++photoGridRender;
   let html = '';
   const thumbs = await Promise.all(editPhotos.map(id => photoGet(id).catch(() => null)));
+  if (generation !== photoDraft || renderId !== photoGridRender) return;
+  revokePhotoUrls();
   thumbs.forEach((rec, i) => {
     if (!rec) return;
     html += `
       <div class="photo-thumb" data-pid="${rec.id}">
-        <img src="${trackUrl(rec.thumb || rec.full)}" alt="Photo ${i+1}" />
+        <button type="button" class="photo-view" aria-label="View photo ${i+1}"><img src="${trackUrl(rec.thumb || rec.full)}" alt="Photo ${i+1}" /></button>
         <button type="button" class="rm" aria-label="Remove photo">&times;</button>
       </div>`;
   });
@@ -2210,48 +2065,66 @@ async function renderPhotoGrid() {
       }
       renderPhotoGrid();
     };
-    el.querySelector('img').onclick = (e) => {
+    el.querySelector('.photo-view').onclick = (e) => {
       e.stopPropagation();
-      openLightbox(pid);
+      openLightbox(pid, e.currentTarget);
     };
   });
 }
 
 $('#photoFile').addEventListener('change', async (e) => {
-  const files = Array.from(e.target.files || []);
+  const files = Array.from(e.target.files || []), generation = photoDraft;
   e.target.value = '';
   if (!files.length) return;
+  pendingPhotoAdds++;
   showToast('Adding photo' + (files.length > 1 ? 's' : '') + '…');
-  for (const f of files) {
-    try {
-      const { full, thumb } = await compressPhoto(f);
-      const id = 'p_' + uid();
-      await photoPut({ id, full, thumb, created: Date.now() });
-      editPhotos.push(id);
-      newPhotoIds.push(id);
-    } catch (err) {
-      console.error(err);
-      showToast('Could not add a photo', 'err');
+  try {
+    for (const f of files) {
+      if (generation !== photoDraft) break;
+      try {
+        const { full, thumb } = await compressPhoto(f);
+        if (generation !== photoDraft) break;
+        const id = 'p_' + uid();
+        await photoPut({ id, full, thumb, created: Date.now() });
+        if (generation !== photoDraft) { await photoDeleteMany([id]); break; }
+        editPhotos.push(id);
+        newPhotoIds.push(id);
+      } catch (err) {
+        if (generation === photoDraft) {
+          console.error(err);
+          showToast('Could not add a photo', 'err');
+        }
+      }
     }
+  } finally {
+    if (generation === photoDraft) { pendingPhotoAdds--; renderPhotoGrid(); }
   }
-  renderPhotoGrid();
 });
 
-async function openLightbox(pid) {
+let lightboxInvoker = null;
+async function openLightbox(pid, invoker = document.activeElement) {
+  const generation = sheetFocusGeneration;
   const rec = await photoGet(pid).catch(() => null);
-  if (!rec) return;
+  if (!rec || generation !== sheetFocusGeneration) return;
   const img = $('#lightboxImg');
   if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
   const url = URL.createObjectURL(rec.full);
-  img.dataset.url = url;
-  img.src = url;
-  $('#lightbox').classList.add('show');
+  img.dataset.url = url; img.src = url; lightboxInvoker = invoker;
+  $('#lightbox').classList.add('show'); $('#lightbox').showModal();
+  $('#lightboxClose').focus({preventScroll:true});
 }
-$('#lightbox').addEventListener('click', () => {
-  const img = $('#lightboxImg');
+function closeLightbox() { if ($('#lightbox').open) $('#lightbox').close(); }
+$('#lightboxClose').addEventListener('click', closeLightbox);
+$('#lightbox').addEventListener('keydown', event => {
+  if (event.key === 'Tab') { event.preventDefault(); $('#lightboxClose').focus({preventScroll:true}); }
+});
+$('#lightbox').addEventListener('click', closeLightbox);
+$('#lightbox').addEventListener('close', () => {
+  const img = $('#lightboxImg'), invoker = lightboxInvoker; lightboxInvoker = null;
   $('#lightbox').classList.remove('show');
   if (img.dataset.url) { URL.revokeObjectURL(img.dataset.url); delete img.dataset.url; }
   img.removeAttribute('src');
+  if (invoker?.isConnected && !invoker.closest('[inert]')) invoker.focus({preventScroll:true});
 });
 
 function readContactFields() {
@@ -2286,6 +2159,7 @@ $('#contactFields').addEventListener('click', e => {
 });
 
 function openEdit(id=null) {
+  discardPendingPhotos();
   window.HotelVoice?.reset();
   state.editingId = id;
   const h = id ? state.hotels.find(x => x.id === id) : null;
@@ -2306,7 +2180,6 @@ function openEdit(id=null) {
   removedPhotoIds = [];
   renderPhotoGrid();
   openSheet(editSheet);
-  setTimeout(() => $('#f-city').focus(), 300);
 }
 
 function setStatus(val) {
@@ -2343,6 +2216,7 @@ $('#f-rating').addEventListener('input', e => renderStars(e.target.value));
 
 $('#editForm').addEventListener('submit', e => {
   e.preventDefault();
+  if (pendingPhotoAdds) { showToast('Wait for photos to finish adding, then save.', 'err'); return; }
   const status = $('#statusSeg').dataset.val === 'wishlist' ? 'wishlist' : 'stayed';
   const rawRating = $('#f-rating').value.trim();
   let rating = null;
@@ -2369,29 +2243,33 @@ $('#editForm').addEventListener('submit', e => {
   if (!entry.city || !entry.name) {
     showToast('City and hotel name required', 'err'); return;
   }
+  // Do not publish draft changes or remove saved photos before a verified save.
+  const hotels = state.hotels.slice();
   if (state.editingId) {
-    const i = state.hotels.findIndex(x => x.id === state.editingId);
-    if (i >= 0) state.hotels[i] = entry;
+    const i = hotels.findIndex(x => x.id === state.editingId);
+    if (i < 0) { showToast('This entry is no longer in the journal. Your draft is still open.', 'err'); return; }
+    hotels[i] = entry;
   } else {
-    state.hotels.push(entry);
+    hotels.push(entry);
   }
-  save(LS.HOTELS, state.hotels);
-  updateBrands();
-  // Commit photo changes: keep new ones, purge the ones removed in this edit
-  photoDeleteMany(removedPhotoIds);
+  if (!save(LS.HOTELS, hotels)) return;
+  state.hotels = hotels;
+  // A restored/imported photo may be shared by another saved entry or Undo.
+  const referencedPhotos = new Set(state.hotels.flatMap(h => h.photos || []));
+  for (const id of _pendingDelete?.hotel.photos || []) referencedPhotos.add(id);
+  photoDeleteMany(removedPhotoIds.filter(id => !referencedPhotos.has(id)));
   newPhotoIds = [];
   removedPhotoIds = [];
   closeAllSheets();
-  render();
-  showToast(state.editingId ? 'Updated' : 'Added');
+  const refreshed = refreshCommittedJournal();
+  showToast(refreshed ? (state.editingId ? 'Updated' : 'Added') : 'Saved, but the view could not refresh. Reload to view your saved journal.', refreshed ? 'ok' : 'err', refreshed ? 2200 : 6000);
   state.editingId = null;
 });
 
 $('#deleteBtn').addEventListener('click', () => {
   if (!state.editingId) return;
   if (!confirm('Delete this entry?')) return;
-  deleteHotel(state.editingId);
-  closeAllSheets();
+  if (deleteHotel(state.editingId)) closeAllSheets();
 });
 
 /* Delete with a short undo window; photo blobs are only purged once it passes */
@@ -2399,31 +2277,39 @@ let _pendingDelete = null;
 function finalizePendingDelete() {
   if (!_pendingDelete) return;
   clearTimeout(_pendingDelete.timer);
-  if (_pendingDelete.hotel.photos?.length) photoDeleteMany(_pendingDelete.hotel.photos);
+  const referenced = new Set(state.hotels.flatMap(h => h.photos || []));
+  if (_pendingDelete.hotel.photos?.length) photoDeleteMany(_pendingDelete.hotel.photos.filter(id => !referenced.has(id)));
   _pendingDelete = null;
 }
 function undoDelete() {
   if (!_pendingDelete) return;
-  clearTimeout(_pendingDelete.timer);
   const { hotel, index } = _pendingDelete;
+  const hotels = state.hotels.slice();
+  hotels.splice(Math.min(index, hotels.length), 0, hotel);
+  if (!save(LS.HOTELS, hotels)) {
+    clearTimeout(_pendingDelete.timer);
+    _pendingDelete.timer = setTimeout(finalizePendingDelete, 6000);
+    showToast('Could not restore the entry. Free device storage and retry Undo.', 'err', 6000, { label: 'Undo', fn: undoDelete });
+    return;
+  }
+  clearTimeout(_pendingDelete.timer);
   _pendingDelete = null;
-  state.hotels.splice(Math.min(index, state.hotels.length), 0, hotel);
-  save(LS.HOTELS, state.hotels);
-  updateBrands();
-  render();
-  showToast('Restored');
+  state.hotels = hotels;
+  const refreshed = refreshCommittedJournal();
+  showToast(refreshed ? 'Restored' : 'Restored, but the view could not refresh. Reload to view your restored journal.', refreshed ? 'ok' : 'err', refreshed ? 2200 : 6000);
 }
 function deleteHotel(id) {
   const i = state.hotels.findIndex(x => x.id === id);
-  if (i < 0) return;
-  finalizePendingDelete(); // only one undo slot at a time
+  if (i < 0) return false;
   const hotel = state.hotels[i];
+  const hotels = state.hotels.filter((_, index) => index !== i);
+  if (!save(LS.HOTELS, hotels)) return false;
+  finalizePendingDelete(); // only one durable deletion undo slot at a time
+  state.hotels = hotels;
   _pendingDelete = { hotel, index: i, timer: setTimeout(finalizePendingDelete, 6000) };
-  state.hotels.splice(i, 1);
-  save(LS.HOTELS, state.hotels);
-  updateBrands();
-  render();
-  showToast('Deleted', 'ok', 6000, { label: 'Undo', fn: undoDelete });
+  const refreshed = refreshCommittedJournal();
+  showToast(refreshed ? 'Deleted' : 'Deleted, but the view could not refresh. Reload to view your saved journal.', refreshed ? 'ok' : 'err', 6000, { label: 'Undo', fn: undoDelete });
+  return true;
 }
 
 /* ---------- Top-level buttons ---------- */
@@ -2486,7 +2372,7 @@ $('#searchClear').addEventListener('click', () => {
 
 /* Escape closes lightbox, then sheets, then search */
 document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape') return;
+  if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
   if ($('#lightbox').classList.contains('show')) { $('#lightbox').click(); return; }
   if ($$('.sheet.show').length) { closeAllSheets(); return; }
   if (searchRow.classList.contains('show')) setSearchOpen(false);
@@ -2594,9 +2480,9 @@ async function pullFromCloud() {
       content = await (await fetch(file.raw_url)).text();
     }
     const payload = JSON.parse(content);
-    applyImported(payload);
+    const refreshed = applyImported(payload);
     refreshSyncBadge();
-    showToast('Pulled from cloud');
+    showToast(refreshed ? 'Pulled from cloud' : 'Pulled from cloud, but the view could not refresh. Reload to view your imported journal.', refreshed ? 'ok' : 'err', refreshed ? 2200 : 6000);
   } catch(e) {
     console.error(e);
     setSyncState('', 'Error');
@@ -2624,8 +2510,8 @@ async function syncNow() {
         const remoteTs = remote.updated || 0;
         const localTs = Math.max(0, ...state.hotels.map(h => h.updated||0));
         if (remoteTs > localTs) {
-          applyImported(remote);
-          showToast('Pulled newer cloud copy');
+          const refreshed = applyImported(remote);
+          showToast(refreshed ? 'Pulled newer cloud copy' : 'Pulled newer cloud copy, but the view could not refresh. Reload to view your imported journal.', refreshed ? 'ok' : 'err', refreshed ? 2200 : 6000);
           refreshSyncBadge();
           return;
         }
@@ -2663,6 +2549,13 @@ function refreshSavedPill(id, val) {
     pill.classList.remove('is-saved');
   }
 }
+function markSettingUnsaved(id) {
+  const pill = document.querySelector(`[data-pill="${id}"]`);
+  if (!pill) return;
+  clearTimeout(pill._t);
+  pill.classList.remove('is-flash', 'is-saved');
+  pill.textContent = 'Not saved';
+}
 function flashSaved(id) {
   const pill = document.querySelector(`[data-pill="${id}"]`);
   if (!pill) return;
@@ -2694,7 +2587,7 @@ persistedFields.forEach(({id, key}) => {
     clearTimeout(t);
     t = setTimeout(() => {
       const v = input.value.trim();
-      save(key, v);
+      if (!save(key, v)) { markSettingUnsaved(id); return; }
       flashSaved(id);
       refreshSyncBadge();
     }, 250);
@@ -2709,7 +2602,9 @@ document.querySelectorAll('[data-clear-for]').forEach(btn => {
     if (!input) return;
     input.value = '';
     const key = persistedFields.find(f => f.id === id)?.key;
-    if (key) save(key, '');
+    if (key && !save(key, '')) {
+      markSettingUnsaved(id); refreshClearVisibility(input); input.focus(); return;
+    }
     refreshSavedPill(id, '');
     refreshClearVisibility(input);
     refreshSyncBadge();
@@ -2744,7 +2639,6 @@ function ymd() {
 
 function applyImported(payload) {
   if (!payload || !Array.isArray(payload.hotels)) throw new Error('Invalid data');
-  finalizePendingDelete();
   const hotels = payload.hotels.map(h => ({
     id:      h.id || uid(),
     status:  h.status === 'wishlist' ? 'wishlist' : 'stayed',
@@ -2759,10 +2653,10 @@ function applyImported(payload) {
     updated: Number(h.updated || Date.now()),
   }));
   JournalInbox.saveData(localStorage, hotels, payload.assistantReceipts || []);
-  autoBackup.capture();
   state.hotels = hotels;
-  updateAutocompleteLists();
-  render();
+  finalizePendingDelete();
+  autoBackup.capture();
+  return refreshCommittedJournal();
 }
 
 $('#exportJsonBtn').addEventListener('click', exportJson);
@@ -2776,12 +2670,13 @@ $('#importJsonBtn').addEventListener('click', () => {
 $('#pickFileBtn').addEventListener('click', () => $('#importFile').click());
 $('#importFile').addEventListener('change', async (e) => {
   const f = e.target.files?.[0];
+  e.target.value = '';
   if (!f) return;
+  const readId = ++importFileRead;
   try {
     const text = await f.text();
-    $('#importText').value = text;
-  } catch(err) { showToast('Could not read file', 'err'); }
-  e.target.value = '';
+    if (readId === importFileRead) $('#importText').value = text;
+  } catch(err) { if (readId === importFileRead) showToast('Could not read file', 'err'); }
 });
 
 $('#doImportBtn').addEventListener('click', () => {
@@ -2790,77 +2685,85 @@ $('#doImportBtn').addEventListener('click', () => {
   try {
     const payload = JSON.parse(txt);
     if (!confirm('Importing will replace all local entries. Continue?')) return;
-    applyImported(payload);
+    const refreshed = applyImported(payload);
     closeAllSheets();
-    showToast('Imported');
-  } catch(e) { showToast('Invalid JSON', 'err'); }
+    showToast(refreshed ? 'Imported' : 'Imported, but the view could not refresh. Reload to view your imported journal.', refreshed ? 'ok' : 'err', refreshed ? 2200 : 6000);
+  } catch(e) { showToast('Import failed: ' + (e.message || 'Could not save imported data.'), 'err', 3600); }
 });
 
 /* XLSX — the ~1MB SheetJS library is only fetched when an export is requested,
    keeping app startup light. */
-let _xlsxPromise = null;
+let _xlsxPromise = null, exportingXLSX = false, xlsxLoadAttempt = 0;
 function loadXLSX() {
   if (typeof XLSX !== 'undefined') return Promise.resolve();
   if (_xlsxPromise) return _xlsxPromise;
+  const attempt = ++xlsxLoadAttempt;
   _xlsxPromise = new Promise((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
-    s.onload = resolve;
-    s.onerror = () => { _xlsxPromise = null; reject(new Error('Could not load the Excel library — check your connection')); };
-    document.head.appendChild(s);
+    const script = document.createElement('script'); let settled = false;
+    const finish = error => {
+      if (settled) return; settled = true;
+      clearTimeout(timer); script.onload = script.onerror = null;
+      if (error) { script.remove(); _xlsxPromise = null; reject(error); } else resolve();
+    };
+    const timer = setTimeout(() => finish(new Error('Excel library took too long to load. Please retry.')), 15000);
+    script.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js' + (attempt > 1 ? '?retry=' + attempt : '');
+    script.onload = () => finish(typeof XLSX === 'undefined' ? new Error('Excel library did not initialize. Please retry.') : null);
+    script.onerror = () => finish(new Error('Could not load the Excel library — check your connection'));
+    document.head.appendChild(script);
   });
   return _xlsxPromise;
 }
 
 $('#exportXlsxBtn').addEventListener('click', async () => {
+  if (exportingXLSX) return;
+  exportingXLSX = true; $('#exportXlsxBtn').disabled = true;
   try {
     if (typeof XLSX === 'undefined') showToast('Preparing Excel export…');
     await loadXLSX();
+    const rows = state.hotels
+      .slice()
+      .sort((a,b) =>
+        (a.country||'').localeCompare(b.country||'', undefined, {sensitivity:'base'}) ||
+        (a.city||'').localeCompare(b.city||'',       undefined, {sensitivity:'base'}) ||
+        ((a.status==='wishlist') - (b.status==='wishlist')) ||  // stayed before wishlist
+        ((b.rating==null?-Infinity:Number(b.rating)) - (a.rating==null?-Infinity:Number(a.rating))) ||
+        (a.name||'').localeCompare(b.name||'',       undefined, {sensitivity:'base'}))
+      .map(h => ({
+        Status:        h.status === 'wishlist' ? 'To try' : 'Stayed',
+        Country:       h.country || '',
+        City:          h.city    || '',
+        'Hotel Name':  h.name    || '',
+        Brand:         h.brand   || '',
+        'Rating (/5)': h.rating == null ? '' : Number(h.rating),
+        Notes:         h.notes   || '',
+        'Contact Name':  contactsForHotel(h).map(c => c.name).join('\n'),
+        'Contact Email': contactsForHotel(h).map(c => c.email).join('\n'),
+        'Contact Phone': contactsForHotel(h).map(c => c.phone).join('\n'),
+        'Last Updated': h.updated ? new Date(h.updated).toISOString().slice(0,19).replace('T',' ') : '',
+      }));
+    const headers = ['Status','Country','City','Hotel Name','Brand','Rating (/5)','Notes','Contact Name','Contact Email','Contact Phone','Last Updated'];
+    const ws = XLSX.utils.json_to_sheet(rows, {header: headers});
+    ws['!cols'] = [
+      {wch:10},{wch:18},{wch:22},{wch:32},{wch:22},{wch:12},{wch:52},{wch:24},{wch:32},{wch:22},{wch:20}
+    ];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Hotels');
+    await XLSX.writeFile(wb, `hotel-journal-${ymd()}.xlsx`);
+    showToast('Excel exported');
   } catch (e) {
-    showToast(e.message, 'err', 3600);
-    return;
-  }
-  const rows = state.hotels
-    .slice()
-    .sort((a,b) =>
-      (a.country||'').localeCompare(b.country||'', undefined, {sensitivity:'base'}) ||
-      (a.city||'').localeCompare(b.city||'',       undefined, {sensitivity:'base'}) ||
-      ((a.status==='wishlist') - (b.status==='wishlist')) ||  // stayed before wishlist
-      ((b.rating==null?-Infinity:Number(b.rating)) - (a.rating==null?-Infinity:Number(a.rating))) ||
-      (a.name||'').localeCompare(b.name||'',       undefined, {sensitivity:'base'}))
-    .map(h => ({
-      Status:        h.status === 'wishlist' ? 'To try' : 'Stayed',
-      Country:       h.country || '',
-      City:          h.city    || '',
-      'Hotel Name':  h.name    || '',
-      Brand:         h.brand   || '',
-      'Rating (/5)': h.rating == null ? '' : Number(h.rating),
-      Notes:         h.notes   || '',
-      'Contact Name':  contactsForHotel(h).map(c => c.name).join('\n'),
-      'Contact Email': contactsForHotel(h).map(c => c.email).join('\n'),
-      'Contact Phone': contactsForHotel(h).map(c => c.phone).join('\n'),
-      'Last Updated': h.updated ? new Date(h.updated).toISOString().slice(0,19).replace('T',' ') : '',
-    }));
-  const headers = ['Status','Country','City','Hotel Name','Brand','Rating (/5)','Notes','Contact Name','Contact Email','Contact Phone','Last Updated'];
-  const ws = XLSX.utils.json_to_sheet(rows, {header: headers});
-  ws['!cols'] = [
-    {wch:10},{wch:18},{wch:22},{wch:32},{wch:22},{wch:12},{wch:52},{wch:24},{wch:32},{wch:22},{wch:20}
-  ];
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Hotels');
-  XLSX.writeFile(wb, `hotel-journal-${ymd()}.xlsx`);
-  showToast('Excel exported');
+    showToast('Excel export failed: ' + (e.message || 'Please retry.'), 'err', 3600);
+  } finally { exportingXLSX = false; $('#exportXlsxBtn').disabled = false; }
 });
 
 /* Wipe */
 $('#wipeBtn').addEventListener('click', () => {
   if (!confirm('Erase all local entries? This cannot be undone (on this device).')) return;
+  if (!save(LS.HOTELS, [])) return;
   finalizePendingDelete();
   state.hotels    = [];
   state.brands    = [];
   state.cities    = [];
   state.countries = [];
-  save(LS.HOTELS,    state.hotels);
   save(LS.BRANDS,    state.brands);
   save(LS.CITIES,    state.cities);
   save(LS.COUNTRIES, state.countries);
@@ -2903,23 +2806,15 @@ async function checkForUpdate(silent=false) {
   }
 }
 async function forceReload() {
-  try {
-    if ('caches' in window) {
-      const names = await caches.keys();
-      await Promise.all(names.map(n => caches.delete(n)));
-    }
-    if ('serviceWorker' in navigator) {
-      const regs = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.map(r => r.unregister()));
-    }
-  } catch(e) { /* ignore */ }
+  // Hotel owns no app-shell service worker or Cache Storage namespace.
+  // Keep healthy offline copies and other apps on this origin intact.
   const url = new URL(window.location.href);
   url.searchParams.set('cb', Date.now().toString());
   window.location.replace(url.toString());
 }
 $('#checkUpdateBtn').addEventListener('click', () => checkForUpdate(false));
 $('#forceUpdateBtn').addEventListener('click', () => {
-  if (confirm('Force-reload the app (clears cache)?')) forceReload();
+  if (confirm('Reload the app now?')) forceReload();
 });
 
 /* ============================================================
