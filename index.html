@@ -1672,7 +1672,7 @@
  * iPhone web app, Luxury/Editorial. Voice assets load only when requested.
  * ============================================================ */
 
-const VERSION = "1.8.11";
+const VERSION = "1.8.12";
 document.getElementById('versionLabel').textContent = VERSION;
 
 const LS = {
@@ -1836,7 +1836,8 @@ const autoBackup=window.AutoBackup.create({
    const hotels=raw.hotels.map(h=>({...h,photos:(h.photos||[]).map(id=>idMap.get(id)||id)}));
    try{JournalInbox.saveData(localStorage,hotels,raw.receipts);}
    catch(e){await photoDeleteMany([...idMap.values()]);throw e;}
-   state.hotels=hotels;updateAutocompleteLists();render();return true;
+   state.hotels=hotels;
+   return refreshCommittedJournal() || {warning:'The view could not refresh. Reload to view your restored journal.'};
  }
 });
 document.getElementById('autoBackupBtn').onclick=()=>autoBackup.open();
@@ -2515,9 +2516,8 @@ function undoDelete() {
   clearTimeout(_pendingDelete.timer);
   _pendingDelete = null;
   state.hotels = hotels;
-  updateBrands();
-  render();
-  showToast('Restored');
+  const refreshed = refreshCommittedJournal();
+  showToast(refreshed ? 'Restored' : 'Restored, but the view could not refresh. Reload to view your restored journal.', refreshed ? 'ok' : 'err', refreshed ? 2200 : 6000);
 }
 function deleteHotel(id) {
   const i = state.hotels.findIndex(x => x.id === id);
@@ -2701,9 +2701,9 @@ async function pullFromCloud() {
       content = await (await fetch(file.raw_url)).text();
     }
     const payload = JSON.parse(content);
-    applyImported(payload);
+    const refreshed = applyImported(payload);
     refreshSyncBadge();
-    showToast('Pulled from cloud');
+    showToast(refreshed ? 'Pulled from cloud' : 'Pulled from cloud, but the view could not refresh. Reload to view your imported journal.', refreshed ? 'ok' : 'err', refreshed ? 2200 : 6000);
   } catch(e) {
     console.error(e);
     setSyncState('', 'Error');
@@ -2731,8 +2731,8 @@ async function syncNow() {
         const remoteTs = remote.updated || 0;
         const localTs = Math.max(0, ...state.hotels.map(h => h.updated||0));
         if (remoteTs > localTs) {
-          applyImported(remote);
-          showToast('Pulled newer cloud copy');
+          const refreshed = applyImported(remote);
+          showToast(refreshed ? 'Pulled newer cloud copy' : 'Pulled newer cloud copy, but the view could not refresh. Reload to view your imported journal.', refreshed ? 'ok' : 'err', refreshed ? 2200 : 6000);
           refreshSyncBadge();
           return;
         }
@@ -2877,8 +2877,7 @@ function applyImported(payload) {
   state.hotels = hotels;
   finalizePendingDelete();
   autoBackup.capture();
-  updateAutocompleteLists();
-  render();
+  return refreshCommittedJournal();
 }
 
 $('#exportJsonBtn').addEventListener('click', exportJson);
@@ -2907,9 +2906,9 @@ $('#doImportBtn').addEventListener('click', () => {
   try {
     const payload = JSON.parse(txt);
     if (!confirm('Importing will replace all local entries. Continue?')) return;
-    applyImported(payload);
+    const refreshed = applyImported(payload);
     closeAllSheets();
-    showToast('Imported');
+    showToast(refreshed ? 'Imported' : 'Imported, but the view could not refresh. Reload to view your imported journal.', refreshed ? 'ok' : 'err', refreshed ? 2200 : 6000);
   } catch(e) { showToast('Import failed: ' + (e.message || 'Could not save imported data.'), 'err', 3600); }
 });
 

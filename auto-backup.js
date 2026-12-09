@@ -125,7 +125,8 @@
         const data=await unpack(item);
         if(!w.confirm('Restore '+name+' from this file? It may replace the data this backup covers.'))return;
         const ok=await apply(data);if(ok===false)throw Error('Restore did not complete successfully.');
-        const restored='Backup restored.';issue=restored;
+        // Optional adapter warning describes a committed restore, not an apply failure.
+        const restored='Backup restored.'+(typeof ok?.warning==='string'?' '+ok.warning:'');issue=restored;
         try{
           const copied=await capture(),detail=issue;
           issue=restored+(detail===restored?'':' '+(copied?'':'Automatic folder backup needs attention: ')+detail);
