@@ -1672,7 +1672,7 @@
  * iPhone web app, Luxury/Editorial. Voice assets load only when requested.
  * ============================================================ */
 
-const VERSION = "1.8.10";
+const VERSION = "1.8.11";
 document.getElementById('versionLabel').textContent = VERSION;
 
 const LS = {
@@ -1975,6 +1975,12 @@ function updateAutocompleteLists() {
 
 // Backwards-compatible alias used elsewhere in the file
 const updateBrands = updateAutocompleteLists;
+
+// The journal is already durable here; a derived view failure is not a failed save.
+function refreshCommittedJournal() {
+  try { updateBrands(); render(); return true; }
+  catch (error) { console.error(error); return false; }
+}
 
 function renderDatalists() {
   const opts = arr => arr.map(v => `<option value="${escapeAttr(v)}"></option>`).join('');
@@ -2468,7 +2474,6 @@ $('#editForm').addEventListener('submit', e => {
   }
   if (!save(LS.HOTELS, hotels)) return;
   state.hotels = hotels;
-  updateBrands();
   // A restored/imported photo may be shared by another saved entry or Undo.
   const referencedPhotos = new Set(state.hotels.flatMap(h => h.photos || []));
   for (const id of _pendingDelete?.hotel.photos || []) referencedPhotos.add(id);
@@ -2476,8 +2481,8 @@ $('#editForm').addEventListener('submit', e => {
   newPhotoIds = [];
   removedPhotoIds = [];
   closeAllSheets();
-  render();
-  showToast(state.editingId ? 'Updated' : 'Added');
+  const refreshed = refreshCommittedJournal();
+  showToast(refreshed ? (state.editingId ? 'Updated' : 'Added') : 'Saved, but the view could not refresh. Reload to view your saved journal.', refreshed ? 'ok' : 'err', refreshed ? 2200 : 6000);
   state.editingId = null;
 });
 
@@ -2523,9 +2528,8 @@ function deleteHotel(id) {
   finalizePendingDelete(); // only one durable deletion undo slot at a time
   state.hotels = hotels;
   _pendingDelete = { hotel, index: i, timer: setTimeout(finalizePendingDelete, 6000) };
-  updateBrands();
-  render();
-  showToast('Deleted', 'ok', 6000, { label: 'Undo', fn: undoDelete });
+  const refreshed = refreshCommittedJournal();
+  showToast(refreshed ? 'Deleted' : 'Deleted, but the view could not refresh. Reload to view your saved journal.', refreshed ? 'ok' : 'err', 6000, { label: 'Undo', fn: undoDelete });
   return true;
 }
 
