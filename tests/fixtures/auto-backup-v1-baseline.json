@@ -1,0 +1,38 @@
+{
+  "format": "local-auto-backup",
+  "version": 1,
+  "app": "hotel-journal",
+  "folderToken": "33333333-3333-4333-8333-333333333333",
+  "savedAt": "2026-11-27T14:00:00.000Z",
+  "seq": 1,
+  "digest": "dc2bed975a4cedb4de9dfc557e4fc236aae0b6877a63c048be90ce3b7b332b01",
+  "data": {
+    "hotels": [
+      {
+        "id": "synthetic-baseline-hotel",
+        "name": "Baseline Synthetic Hotel",
+        "city": "Synthetic City",
+        "country": "US",
+        "rating": null,
+        "notes": "Synthetic legacy-writer fixture",
+        "contacts": [
+          {
+            "name": "Synthetic Desk",
+            "email": "desk@example.test",
+            "phone": ""
+          }
+        ],
+        "photos": []
+      }
+    ],
+    "receipts": [
+      {
+        "id": "22222222-2222-4222-8222-222222222222",
+        "path": "inbox/22222222-2222-4222-8222-222222222222.json",
+        "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "acceptedAt": 1
+      }
+    ],
+    "photos": []
+  }
+}

@@ -322,6 +322,7 @@
     to { opacity: 1; transform: translateY(0); }
   }
   .entry:active { background: var(--surface-muted); }
+  .entry:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: -3px; }
 
   .entry .hotel-name {
     font-family: var(--serif);
@@ -1415,7 +1416,7 @@
 </div>
 
 <!-- Toast -->
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- Photo lightbox -->
 <div class="lightbox" id="lightbox"><img id="lightboxImg" alt="" /></div>
@@ -1424,10 +1425,10 @@
 <div class="scrim" id="scrim"></div>
 
 <!-- Edit / Add sheet -->
-<section class="sheet" id="editSheet" aria-hidden="true">
+<section class="sheet" id="editSheet" role="dialog" aria-labelledby="editTitle" aria-hidden="true" inert>
   <div class="handle"></div>
   <div class="sheet-head">
-    <div class="title" id="editTitle">New <em>entry</em></div>
+    <div class="title" id="editTitle" role="heading" aria-level="2" tabindex="-1">New <em>entry</em></div>
     <div class="entry-head-actions">
       <button type="button" class="voice-mic" id="voice-record" aria-label="Start voice recording" title="Start voice recording" aria-pressed="false" aria-expanded="false" aria-controls="voice-panel">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg>
@@ -1523,20 +1524,20 @@
 </section>
 
 <!-- Detail sheet -->
-<section class="sheet" id="detailSheet" aria-hidden="true">
+<section class="sheet" id="detailSheet" role="dialog" aria-labelledby="detailTitle" aria-hidden="true" inert>
   <div class="handle"></div>
   <div class="sheet-head">
-    <div class="title">The <em>entry</em></div>
+    <div class="title" id="detailTitle" role="heading" aria-level="2" tabindex="-1">The <em>entry</em></div>
     <button class="close" data-close>Close</button>
   </div>
   <div class="sheet-body" id="detailBody"></div>
 </section>
 
 <!-- Settings sheet -->
-<section class="sheet" id="settingsSheet" aria-hidden="true">
+<section class="sheet" id="settingsSheet" role="dialog" aria-labelledby="settingsTitle" aria-hidden="true" inert>
   <div class="handle"></div>
   <div class="sheet-head">
-    <div class="title">The <em>workings</em></div>
+    <div class="title" id="settingsTitle" role="heading" aria-level="2" tabindex="-1">The <em>workings</em></div>
     <button class="close" data-close>Close</button>
   </div>
   <div class="sheet-body">
@@ -1633,10 +1634,10 @@
 </section>
 
 <!-- Import paste sheet -->
-<section class="sheet" id="importSheet" aria-hidden="true">
+<section class="sheet" id="importSheet" role="dialog" aria-labelledby="importTitle" aria-hidden="true" inert>
   <div class="handle"></div>
   <div class="sheet-head">
-    <div class="title">Import <em>JSON</em></div>
+    <div class="title" id="importTitle" role="heading" aria-level="2" tabindex="-1">Import <em>JSON</em></div>
     <button class="close" data-close>Close</button>
   </div>
   <div class="sheet-body">
@@ -1658,7 +1659,7 @@
  * iPhone web app, Luxury/Editorial. Voice assets load only when requested.
  * ============================================================ */
 
-const VERSION = "1.8.6";
+const VERSION = "1.8.7";
 document.getElementById('versionLabel').textContent = VERSION;
 
 const LS = {
@@ -1846,29 +1847,71 @@ const syncLabel   = $('#syncLabel');
 let importFileRead = 0;
 
 /* ---------- Sheet helpers ---------- */
+const sheets = [editSheet, detailSheet, settingsSheet, importSheet];
+let sheetInvoker = null, sheetFocusGeneration = 0;
+const activeSheet = () => sheets.find(sheet => sheet.classList.contains('show'));
+function setSheetBackground(inert) {
+  document.querySelector('.app').inert = inert;
+  document.querySelector('.fab-wrap').inert = inert;
+  toast.inert = inert;
+}
 function openSheet(sheet) {
-  scrim.classList.add('show');
-  sheet.classList.add('show');
-  sheet.setAttribute('aria-hidden','false');
+  if (!activeSheet()) sheetInvoker = document.activeElement;
+  sheetFocusGeneration++;
+  sheets.forEach(item => {
+    const open = item === sheet;
+    item.classList.toggle('show', open); item.inert = !open;
+    item.setAttribute('aria-hidden', String(!open));
+    if (open) item.setAttribute('aria-modal', 'true'); else item.removeAttribute('aria-modal');
+  });
+  if (!sheet.querySelector('[data-sheet-status]')) {
+    const status = document.createElement('span'); status.dataset.sheetStatus = '';
+    status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
+    status.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+    sheet.append(status);
+  }
+  scrim.classList.add('show'); setSheetBackground(true);
   document.body.style.overflow = 'hidden';
+  sheet.querySelector('.title').focus({preventScroll:true});
 }
 function closeAllSheets() {
   importFileRead++;
   window.HotelVoice?.reset();
   discardPendingPhotos();
+  const opener = sheetInvoker, generation = ++sheetFocusGeneration; sheetInvoker = null;
   scrim.classList.remove('show');
-  [editSheet, detailSheet, settingsSheet, importSheet].forEach(s => {
-    s.classList.remove('show');
-    s.setAttribute('aria-hidden','true');
+  sheets.forEach(sheet => {
+    sheet.classList.remove('show'); sheet.inert = true;
+    sheet.setAttribute('aria-hidden','true'); sheet.removeAttribute('aria-modal');
+    const status = sheet.querySelector('[data-sheet-status]'); if (status) status.textContent = '';
   });
-  document.body.style.overflow = '';
+  setSheetBackground(false); document.body.style.overflow = '';
+  queueMicrotask(() => {
+    if (generation !== sheetFocusGeneration || activeSheet() || document.querySelector('dialog[open]')) return;
+    const target = opener?.isConnected && opener.tabIndex >= 0 && !opener.closest('[inert]') ? opener : $('#addBtn');
+    target.focus({preventScroll:true});
+  });
 }
+document.addEventListener('keydown', event => {
+  const sheet = activeSheet();
+  if (event.key !== 'Tab' || !sheet || document.querySelector('dialog[open]')) return;
+  const controls = Array.from(sheet.querySelectorAll('button,input,select,textarea,a[href],summary,[tabindex]'))
+    .filter(el => el.tabIndex >= 0 && !el.disabled && !el.hidden && !el.closest('[hidden],[inert]') && el.getClientRects().length);
+  const first = controls[0], last = controls.at(-1), focused = document.activeElement;
+  if (!first) { event.preventDefault(); sheet.querySelector('.title').focus(); return; }
+  if (event.shiftKey ? focused === first || !controls.includes(focused) : focused === last || !sheet.contains(focused)) {
+    event.preventDefault(); (event.shiftKey ? last : first).focus({preventScroll:true});
+  }
+});
 scrim.addEventListener('click', closeAllSheets);
 $$('[data-close]').forEach(b => b.addEventListener('click', closeAllSheets));
 
 /* ---------- Toasts ---------- */
 let toastT;
 function showToast(msg, kind='ok', ms=2200, action=null) {
+  const sheet = activeSheet();
+  toast.setAttribute('aria-live', sheet ? 'off' : 'polite');
+  if (sheet) sheet.querySelector('[data-sheet-status]').textContent = msg;
   toast.innerHTML = '';
   const span = document.createElement('span');
   span.textContent = msg;
@@ -2053,6 +2096,9 @@ function render() {
   // click → detail
   $$('#list .entry').forEach(el => {
     el.addEventListener('click', () => openDetail(el.dataset.id));
+    el.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openDetail(el.dataset.id); }
+    });
   });
 }
 
@@ -2081,7 +2127,7 @@ function entryHTML(h, keyShown, rank=null) {
     : `<div class="rating"><div class="n">${formatRating(h.rating)}</div><div class="of">/ 5</div></div>`;
 
   return `
-    <article class="entry${isWish ? ' is-wishlist' : ''}" data-id="${h.id}">
+    <article class="entry${isWish ? ' is-wishlist' : ''}" data-id="${h.id}" role="button" tabindex="0" aria-label="View ${escapeAttr(h.name || 'Untitled')}">
       <div>
         <h3 class="hotel-name">${rank ? `<span class="rank">${rank}.</span>` : ''}${escapeHtml(h.name||'Untitled')}</h3>
         <div class="hotel-meta">${metaHtml}</div>
@@ -2326,7 +2372,6 @@ function openEdit(id=null) {
   removedPhotoIds = [];
   renderPhotoGrid();
   openSheet(editSheet);
-  setTimeout(() => $('#f-city').focus(), 300);
 }
 
 function setStatus(val) {
@@ -2520,7 +2565,7 @@ $('#searchClear').addEventListener('click', () => {
 
 /* Escape closes lightbox, then sheets, then search */
 document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape') return;
+  if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
   if ($('#lightbox').classList.contains('show')) { $('#lightbox').click(); return; }
   if ($$('.sheet.show').length) { closeAllSheets(); return; }
   if (searchRow.classList.contains('show')) setSearchOpen(false);
@@ -2833,7 +2878,7 @@ $('#doImportBtn').addEventListener('click', () => {
 
 /* XLSX — the ~1MB SheetJS library is only fetched when an export is requested,
    keeping app startup light. */
-let _xlsxPromise = null;
+let _xlsxPromise = null, exportingXLSX = false;
 function loadXLSX() {
   if (typeof XLSX !== 'undefined') return Promise.resolve();
   if (_xlsxPromise) return _xlsxPromise;
@@ -2848,43 +2893,44 @@ function loadXLSX() {
 }
 
 $('#exportXlsxBtn').addEventListener('click', async () => {
+  if (exportingXLSX) return;
+  exportingXLSX = true; $('#exportXlsxBtn').disabled = true;
   try {
     if (typeof XLSX === 'undefined') showToast('Preparing Excel export…');
     await loadXLSX();
+    const rows = state.hotels
+      .slice()
+      .sort((a,b) =>
+        (a.country||'').localeCompare(b.country||'', undefined, {sensitivity:'base'}) ||
+        (a.city||'').localeCompare(b.city||'',       undefined, {sensitivity:'base'}) ||
+        ((a.status==='wishlist') - (b.status==='wishlist')) ||  // stayed before wishlist
+        ((b.rating==null?-Infinity:Number(b.rating)) - (a.rating==null?-Infinity:Number(a.rating))) ||
+        (a.name||'').localeCompare(b.name||'',       undefined, {sensitivity:'base'}))
+      .map(h => ({
+        Status:        h.status === 'wishlist' ? 'To try' : 'Stayed',
+        Country:       h.country || '',
+        City:          h.city    || '',
+        'Hotel Name':  h.name    || '',
+        Brand:         h.brand   || '',
+        'Rating (/5)': h.rating == null ? '' : Number(h.rating),
+        Notes:         h.notes   || '',
+        'Contact Name':  contactsForHotel(h).map(c => c.name).join('\n'),
+        'Contact Email': contactsForHotel(h).map(c => c.email).join('\n'),
+        'Contact Phone': contactsForHotel(h).map(c => c.phone).join('\n'),
+        'Last Updated': h.updated ? new Date(h.updated).toISOString().slice(0,19).replace('T',' ') : '',
+      }));
+    const headers = ['Status','Country','City','Hotel Name','Brand','Rating (/5)','Notes','Contact Name','Contact Email','Contact Phone','Last Updated'];
+    const ws = XLSX.utils.json_to_sheet(rows, {header: headers});
+    ws['!cols'] = [
+      {wch:10},{wch:18},{wch:22},{wch:32},{wch:22},{wch:12},{wch:52},{wch:24},{wch:32},{wch:22},{wch:20}
+    ];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Hotels');
+    await XLSX.writeFile(wb, `hotel-journal-${ymd()}.xlsx`);
+    showToast('Excel exported');
   } catch (e) {
-    showToast(e.message, 'err', 3600);
-    return;
-  }
-  const rows = state.hotels
-    .slice()
-    .sort((a,b) =>
-      (a.country||'').localeCompare(b.country||'', undefined, {sensitivity:'base'}) ||
-      (a.city||'').localeCompare(b.city||'',       undefined, {sensitivity:'base'}) ||
-      ((a.status==='wishlist') - (b.status==='wishlist')) ||  // stayed before wishlist
-      ((b.rating==null?-Infinity:Number(b.rating)) - (a.rating==null?-Infinity:Number(a.rating))) ||
-      (a.name||'').localeCompare(b.name||'',       undefined, {sensitivity:'base'}))
-    .map(h => ({
-      Status:        h.status === 'wishlist' ? 'To try' : 'Stayed',
-      Country:       h.country || '',
-      City:          h.city    || '',
-      'Hotel Name':  h.name    || '',
-      Brand:         h.brand   || '',
-      'Rating (/5)': h.rating == null ? '' : Number(h.rating),
-      Notes:         h.notes   || '',
-      'Contact Name':  contactsForHotel(h).map(c => c.name).join('\n'),
-      'Contact Email': contactsForHotel(h).map(c => c.email).join('\n'),
-      'Contact Phone': contactsForHotel(h).map(c => c.phone).join('\n'),
-      'Last Updated': h.updated ? new Date(h.updated).toISOString().slice(0,19).replace('T',' ') : '',
-    }));
-  const headers = ['Status','Country','City','Hotel Name','Brand','Rating (/5)','Notes','Contact Name','Contact Email','Contact Phone','Last Updated'];
-  const ws = XLSX.utils.json_to_sheet(rows, {header: headers});
-  ws['!cols'] = [
-    {wch:10},{wch:18},{wch:22},{wch:32},{wch:22},{wch:12},{wch:52},{wch:24},{wch:32},{wch:22},{wch:20}
-  ];
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Hotels');
-  XLSX.writeFile(wb, `hotel-journal-${ymd()}.xlsx`);
-  showToast('Excel exported');
+    showToast('Excel export failed: ' + (e.message || 'Please retry.'), 'err', 3600);
+  } finally { exportingXLSX = false; $('#exportXlsxBtn').disabled = false; }
 });
 
 /* Wipe */

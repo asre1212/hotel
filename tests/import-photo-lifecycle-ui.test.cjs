@@ -30,7 +30,7 @@ const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
    const native=JSON.parse(fs.readFileSync(await (await downloaded).path(),'utf8'));
    await page.locator('#settingsSheet [data-close]').click();await page.locator('#list .entry').click();page.once('dialog',d=>d.accept());await page.locator('#delFromDetail').click();
    const deleted=await page.evaluate(()=>localStorage.getItem('hj.hotels.v1')),photo=native.hotels[0].photos[0];
-   await page.locator('#openSettings').click();await page.locator('#importJsonBtn').click();
+   await page.locator('#openSettings').click();await page.locator('#importJsonBtn').click();await waitForState(page,()=>document.getElementById('importSheet').getAttribute('aria-hidden')==='false'&&!document.getElementById('importSheet').inert);
    await page.locator('#importFile').setInputFiles({name:'synthetic-native.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(native))});
    await page.waitForFunction(()=>document.getElementById('importText').value.includes('Synthetic original'));
    // Rejecting confirmation is a no-op; a failed write must also retain Undo/photo recovery.
@@ -45,7 +45,7 @@ const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
    assert.equal(await page.locator('#list .entry').count(),1);assert.equal(await page.evaluate(()=>_pendingDelete),null);
    assert.equal(await page.evaluate(async id=>!!(await photoGet(id)),photo),true,'Same-device native import retains an existing referenced photo');
    assert.deepEqual(await page.evaluate(()=>JournalInbox.readCollection(localStorage).receipts),[receipt]);
-   await page.locator('#openSettings').click();await page.locator('#importJsonBtn').click();
+   await page.locator('#openSettings').click();await page.locator('#importJsonBtn').click();await waitForState(page,()=>document.getElementById('importSheet').getAttribute('aria-hidden')==='false'&&!document.getElementById('importSheet').inert);
    await page.locator('#importText').fill(JSON.stringify({hotels:[{name:'Synthetic legacy',city:'Legacy City',contactName:'Synthetic Desk',contactEmail:'desk@example.test'}]}));
    page.once('dialog',d=>d.accept());await page.locator('#doImportBtn').click();
    const legacy=await page.evaluate(()=>JournalInbox.readCollection(localStorage));assert.equal(legacy.data.length,1);assert.equal(legacy.data[0].name,'Synthetic legacy');assert.equal(legacy.data[0].contacts[0].email,'desk@example.test');assert.deepEqual(legacy.receipts,[receipt]);

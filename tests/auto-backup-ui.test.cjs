@@ -1,5 +1,6 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const assert=require('node:assert/strict');
+const waitForState=require('./helpers/wait-for-state.cjs');
 const {createHash}=require('node:crypto');
 const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
 (async()=>{
@@ -64,17 +65,25 @@ const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
   const download=await downloadEvent;
   const native=JSON.parse(fs.readFileSync(await download.path(),'utf8'));
   assert.equal(native.hotels[0].name,'Synthetic Hotel');assert.equal(native.format,undefined);assert.deepEqual(native.assistantReceipts,[receipt]);assert.equal(JSON.stringify(native).includes(image),false);
-  await page.locator('#importJsonBtn').click();
+  await page.locator('#importJsonBtn').click();await waitForState(page,()=>document.getElementById('importSheet').getAttribute('aria-hidden')==='false'&&!document.getElementById('importSheet').inert);
   await page.locator('#importText').fill(JSON.stringify({...native,hotels:[{...native.hotels[0],name:'Manual Roundtrip'}]}));
   await page.locator('#doImportBtn').click();
   await page.waitForFunction(()=>JournalInbox.readCollection(localStorage).data[0].name==='Manual Roundtrip');
   // Supported legacy native payloads have no receipts/version, and still use Import JSON.
-  await page.locator('#openSettings').click();await page.locator('#importJsonBtn').click();
+  await page.locator('#openSettings').click();await page.locator('#importJsonBtn').click();await waitForState(page,()=>document.getElementById('importSheet').getAttribute('aria-hidden')==='false'&&!document.getElementById('importSheet').inert);
   await page.locator('#importText').fill(JSON.stringify({hotels:[{name:'Legacy Synthetic Hotel',city:'Legacy City'}]}));
   await page.locator('#doImportBtn').click();
   await page.waitForFunction(()=>JournalInbox.readCollection(localStorage).data[0].name==='Legacy Synthetic Hotel');
   assert.deepEqual(await page.evaluate(()=>JournalInbox.readCollection(localStorage).receipts),[receipt]);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  // Original version1 writer fixture remains readable; unsupported formats are not silently migrated.
+  const baseline=JSON.parse(fs.readFileSync(path.join(root,'tests/fixtures/auto-backup-v1-baseline.json'),'utf8'));
+  await page.locator('#openSettings').click();await page.locator('#autoBackupBtn').click();await dialog.waitFor({state:'visible'});await pick(baseline);
+  await waitForState(page,()=>JournalInbox.readCollection(localStorage).data[0].name==='Baseline Synthetic Hotel');
+  assert.equal(await page.evaluate(()=>JournalInbox.readCollection(localStorage).receipts.length),2);
+  const baselineSaved=await page.evaluate(()=>localStorage.getItem('hj.hotels.v1'));await pick({...baseline,digest:'0'.repeat(64)});
+  await waitForState(page,()=>document.querySelector('dialog[open] [role=status]').textContent.includes('verification'));
+  assert.equal(await page.evaluate(()=>localStorage.getItem('hj.hotels.v1')),baselineSaved);
   assert.deepEqual(errors,[]);
   await context.close();
   console.log('Hotel mobile UI: invalid/missing digests rejected without writes or confirmation; raw-payload valid restore without folder; native and legacy manual imports passed');

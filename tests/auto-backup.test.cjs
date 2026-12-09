@@ -39,8 +39,10 @@ test('changed payload and malformed or missing digests fail before validation, c
  }
 });
 test('unsupported envelope is not applied even if digest is valid',async()=>{
- const h=harness();await h.pick({...envelope({entries:[]}),app:'another-app'});
- assert.equal(h.applied.length,0);assert.equal(h.stats().confirmed,0);
+ for(const fields of [{app:'another-app'},{version:0},{version:2},{format:'unsupported-legacy-auto'}]){
+  const h=harness();await h.pick({...envelope({entries:[]}),...fields});
+  assert.equal(h.applied.length,0);assert.equal(h.stats().confirmed,0);
+ }
 });
 test('capture without a configured external destination never reads notebook data',async()=>{
  const h=harness();assert.equal(await h.api.capture(),false);assert.equal(h.stats().read,0);

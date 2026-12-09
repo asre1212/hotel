@@ -40,7 +40,7 @@ const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
   if(!process.argv.includes('--restore-only')){
    const {context,page,errors}=await setup();
    const payload=name=>({hotels:[{name,city:'Synthetic City'}]});
-   async function openImport(){await page.locator('#openSettings').click();await page.locator('#importJsonBtn').click();}
+   async function openImport(){await page.locator('#openSettings').click();await page.locator('#importJsonBtn').click();await waitForState(page,()=>document.getElementById('importSheet').getAttribute('aria-hidden')==='false'&&!document.getElementById('importSheet').inert);}
    await openImport();await page.locator('#importFile').setInputFiles(file('slow-old.json',payload('Old file')));
    await waitForState(page,()=>typeof window.readGates['slow-old.json']==='function');
    await page.locator('#importFile').setInputFiles(file('fast-new.json',payload('New file')));await waitForState(page,()=>document.getElementById('importText').value.includes('New file'));
