@@ -1672,7 +1672,7 @@
  * iPhone web app, Luxury/Editorial. Voice assets load only when requested.
  * ============================================================ */
 
-const VERSION = "1.8.9";
+const VERSION = "1.8.10";
 document.getElementById('versionLabel').textContent = VERSION;
 
 const LS = {
@@ -2766,6 +2766,13 @@ function refreshSavedPill(id, val) {
     pill.classList.remove('is-saved');
   }
 }
+function markSettingUnsaved(id) {
+  const pill = document.querySelector(`[data-pill="${id}"]`);
+  if (!pill) return;
+  clearTimeout(pill._t);
+  pill.classList.remove('is-flash', 'is-saved');
+  pill.textContent = 'Not saved';
+}
 function flashSaved(id) {
   const pill = document.querySelector(`[data-pill="${id}"]`);
   if (!pill) return;
@@ -2797,7 +2804,7 @@ persistedFields.forEach(({id, key}) => {
     clearTimeout(t);
     t = setTimeout(() => {
       const v = input.value.trim();
-      save(key, v);
+      if (!save(key, v)) { markSettingUnsaved(id); return; }
       flashSaved(id);
       refreshSyncBadge();
     }, 250);
@@ -2812,7 +2819,9 @@ document.querySelectorAll('[data-clear-for]').forEach(btn => {
     if (!input) return;
     input.value = '';
     const key = persistedFields.find(f => f.id === id)?.key;
-    if (key) save(key, '');
+    if (key && !save(key, '')) {
+      markSettingUnsaved(id); refreshClearVisibility(input); input.focus(); return;
+    }
     refreshSavedPill(id, '');
     refreshClearVisibility(input);
     refreshSyncBadge();
