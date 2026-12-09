@@ -97,6 +97,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 12px;
     padding: 14px 12px 8px 20px;
     border-bottom: 1px solid var(--hairline-soft);
@@ -108,7 +109,8 @@
     line-height: 1;
     margin: 0;
     letter-spacing: -0.01em;
-    white-space: nowrap;
+    white-space: normal;
+    min-width: 0; overflow-wrap: anywhere;
   }
   .masthead h1 em {
     font-style: italic;
@@ -116,6 +118,7 @@
     color: var(--gold-ink);
   }
   .mast-right {
+    flex: 0 0 auto; max-width: 100%;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -154,7 +157,7 @@
 
   /* ---------- Toolbar ---------- */
   .toolbar {
-    display: flex;
+    display: flex; flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     padding: 10px 20px 4px;
@@ -217,13 +220,15 @@
   .sort-toggle[data-sort="brand"]   .slider { transform: translateX(100%); }
   .sort-toggle[data-sort="country"] .slider { transform: translateX(200%); }
   .sort-toggle[data-sort="rating"]  .slider { transform: translateX(300%); }
-  .sort-toggle button { flex: 1; text-align: center; }
+  .sort-toggle { flex: 1 1 auto; min-width: 0; }
+  .sort-toggle button { flex: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; text-align: center; }
 
   .toolbar-right {
+    min-width: 0; max-width: 100%;
     display: flex;
     align-items: center;
     gap: 6px;
-    flex: 0 0 auto;
+    flex: 0 1 auto;
   }
   .search-btn {
     width: 32px; height: 32px;
@@ -856,6 +861,7 @@
     font-style: italic; color: var(--gold-ink);
   }
   .settings-section p {
+    overflow-wrap: anywhere;
     font-size: 13px;
     line-height: 1.55;
     color: var(--muted-fg);
@@ -1064,8 +1070,13 @@
     background: var(--surface-muted);
   }
 
+  .photo-view { display: block; padding: 0; border: 0; border-radius: 8px; cursor: pointer; flex: 0 0 auto; }
+  .photo-view img { display: block; }
+  .photo-thumb > .photo-view { width: 100%; height: 100%; }
+  .photo-view:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: -3px; }
   .lightbox {
-    position: fixed; inset: 0;
+    position: fixed; inset: 0; width: 100vw; height: 100dvh;
+    max-width: none; max-height: none; margin: 0; border: 0;
     background: rgba(20,18,16,0.92);
     display: none;
     align-items: center;
@@ -1073,7 +1084,9 @@
     z-index: 200;
     padding: 20px;
   }
-  .lightbox.show { display: flex; }
+  .lightbox[open] { display: flex; }
+  .lightbox-close { position: absolute; top: 12px; right: 12px; min-width: 44px; min-height: 44px; color: #fff; background: #322e2b; border: 1px solid #fff; border-radius: 50%; font-size: 28px; line-height: 1; cursor: pointer; }
+  .lightbox-close:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
   .lightbox img {
     max-width: 100%;
     max-height: 100%;
@@ -1419,7 +1432,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- Photo lightbox -->
-<div class="lightbox" id="lightbox"><img id="lightboxImg" alt="" /></div>
+<dialog class="lightbox" id="lightbox" aria-label="Photo preview"><button type="button" class="lightbox-close" id="lightboxClose" aria-label="Close photo" autofocus>&times;</button><img id="lightboxImg" alt="Hotel photo" /></dialog>
 
 <!-- Scrim -->
 <div class="scrim" id="scrim"></div>
@@ -1645,7 +1658,7 @@
       Paste exported JSON below, or use the file picker. Importing replaces all local data.
     </p>
     <textarea class="textarea-block" id="importText" placeholder='{"hotels":[...],"brands":[...]}'></textarea>
-    <div class="row" style="margin-top:14px; display:flex; gap:10px;">
+    <div class="row" style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
       <button class="btn outline" id="pickFileBtn">Choose file&hellip;</button>
       <button class="btn primary" id="doImportBtn">Import</button>
     </div>
@@ -1659,7 +1672,7 @@
  * iPhone web app, Luxury/Editorial. Voice assets load only when requested.
  * ============================================================ */
 
-const VERSION = "1.8.7";
+const VERSION = "1.8.8";
 document.getElementById('versionLabel').textContent = VERSION;
 
 const LS = {
@@ -2181,13 +2194,13 @@ async function renderDetailPhotos(ids) {
   if (!strip) return;
   _detailUrls.splice(0).forEach(u => URL.revokeObjectURL(u));
   const recs = await Promise.all(ids.map(id => photoGet(id).catch(() => null)));
-  strip.innerHTML = recs.filter(Boolean).map(rec => {
+  strip.innerHTML = recs.filter(Boolean).map((rec, index) => {
     const u = URL.createObjectURL(rec.thumb || rec.full);
     _detailUrls.push(u);
-    return `<img src="${u}" data-pid="${rec.id}" alt="Photo" loading="lazy" />`;
+    return `<button type="button" class="photo-view" data-pid="${rec.id}" aria-label="View photo ${index + 1}"><img src="${u}" alt="Hotel photo ${index + 1}" loading="lazy" /></button>`;
   }).join('');
-  strip.querySelectorAll('img').forEach(img => {
-    img.onclick = () => openLightbox(img.dataset.pid);
+  strip.querySelectorAll('.photo-view').forEach(button => {
+    button.onclick = () => openLightbox(button.dataset.pid, button);
   });
 }
 
@@ -2246,7 +2259,7 @@ async function renderPhotoGrid() {
     if (!rec) return;
     html += `
       <div class="photo-thumb" data-pid="${rec.id}">
-        <img src="${trackUrl(rec.thumb || rec.full)}" alt="Photo ${i+1}" />
+        <button type="button" class="photo-view" aria-label="View photo ${i+1}"><img src="${trackUrl(rec.thumb || rec.full)}" alt="Photo ${i+1}" /></button>
         <button type="button" class="rm" aria-label="Remove photo">&times;</button>
       </div>`;
   });
@@ -2266,9 +2279,9 @@ async function renderPhotoGrid() {
       }
       renderPhotoGrid();
     };
-    el.querySelector('img').onclick = (e) => {
+    el.querySelector('.photo-view').onclick = (e) => {
       e.stopPropagation();
-      openLightbox(pid);
+      openLightbox(pid, e.currentTarget);
     };
   });
 }
@@ -2302,21 +2315,30 @@ $('#photoFile').addEventListener('change', async (e) => {
   }
 });
 
-async function openLightbox(pid) {
+let lightboxInvoker = null;
+async function openLightbox(pid, invoker = document.activeElement) {
+  const generation = sheetFocusGeneration;
   const rec = await photoGet(pid).catch(() => null);
-  if (!rec) return;
+  if (!rec || generation !== sheetFocusGeneration) return;
   const img = $('#lightboxImg');
   if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
   const url = URL.createObjectURL(rec.full);
-  img.dataset.url = url;
-  img.src = url;
-  $('#lightbox').classList.add('show');
+  img.dataset.url = url; img.src = url; lightboxInvoker = invoker;
+  $('#lightbox').classList.add('show'); $('#lightbox').showModal();
+  $('#lightboxClose').focus({preventScroll:true});
 }
-$('#lightbox').addEventListener('click', () => {
-  const img = $('#lightboxImg');
+function closeLightbox() { if ($('#lightbox').open) $('#lightbox').close(); }
+$('#lightboxClose').addEventListener('click', closeLightbox);
+$('#lightbox').addEventListener('keydown', event => {
+  if (event.key === 'Tab') { event.preventDefault(); $('#lightboxClose').focus({preventScroll:true}); }
+});
+$('#lightbox').addEventListener('click', closeLightbox);
+$('#lightbox').addEventListener('close', () => {
+  const img = $('#lightboxImg'), invoker = lightboxInvoker; lightboxInvoker = null;
   $('#lightbox').classList.remove('show');
   if (img.dataset.url) { URL.revokeObjectURL(img.dataset.url); delete img.dataset.url; }
   img.removeAttribute('src');
+  if (invoker?.isConnected && !invoker.closest('[inert]')) invoker.focus({preventScroll:true});
 });
 
 function readContactFields() {
@@ -2878,16 +2900,23 @@ $('#doImportBtn').addEventListener('click', () => {
 
 /* XLSX — the ~1MB SheetJS library is only fetched when an export is requested,
    keeping app startup light. */
-let _xlsxPromise = null, exportingXLSX = false;
+let _xlsxPromise = null, exportingXLSX = false, xlsxLoadAttempt = 0;
 function loadXLSX() {
   if (typeof XLSX !== 'undefined') return Promise.resolve();
   if (_xlsxPromise) return _xlsxPromise;
+  const attempt = ++xlsxLoadAttempt;
   _xlsxPromise = new Promise((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
-    s.onload = resolve;
-    s.onerror = () => { _xlsxPromise = null; reject(new Error('Could not load the Excel library — check your connection')); };
-    document.head.appendChild(s);
+    const script = document.createElement('script'); let settled = false;
+    const finish = error => {
+      if (settled) return; settled = true;
+      clearTimeout(timer); script.onload = script.onerror = null;
+      if (error) { script.remove(); _xlsxPromise = null; reject(error); } else resolve();
+    };
+    const timer = setTimeout(() => finish(new Error('Excel library took too long to load. Please retry.')), 15000);
+    script.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js' + (attempt > 1 ? '?retry=' + attempt : '');
+    script.onload = () => finish(typeof XLSX === 'undefined' ? new Error('Excel library did not initialize. Please retry.') : null);
+    script.onerror = () => finish(new Error('Could not load the Excel library — check your connection'));
+    document.head.appendChild(script);
   });
   return _xlsxPromise;
 }
