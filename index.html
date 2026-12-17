@@ -1053,6 +1053,29 @@
   }
   .photo-add:active { background: var(--surface-muted); color: var(--ink); }
 
+
+  .property-copy { min-width:0;display:contents; }
+  .property-gallery { order:0; }
+  .detail { display:flex;flex-direction:column; }
+  .detail-contact,.detail-actions { order:1; }
+  .property-gallery picture { display:block;width:100%; }
+  .gallery-controls { display:none; }
+  #detailBody { container: property / inline-size; }
+  @container property (min-width: 36rem) {
+    .detail:has(.property-gallery) { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start; }
+    .property-gallery { grid-column:1;grid-row:1;min-width:0;padding:8px; background:var(--surface-muted);border-radius:16px;box-shadow:4px 5px 0 var(--hairline),8px 10px 0 var(--surface-muted); }
+    .property-copy { grid-column:2;grid-row:1;display:block; }
+    .property-gallery .detail-photos { position:relative;margin:0;padding:0;gap:0;scroll-snap-type:x mandatory;touch-action:pan-x pan-y pinch-zoom; }
+    .property-gallery .photo-view { flex:0 0 100%;width:100%;min-width:0;scroll-snap-align:start; }
+    .gallery-controls { display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px; }
+    .gallery-controls button { min-width:44px;min-height:44px;cursor:pointer; }
+    .gallery-controls button:disabled { opacity:.35; }
+    .property-copy .detail-contact { margin-top:16px;padding-top:12px; }
+    .property-copy .detail-contact p { margin:4px 0;font-size:1rem; }
+    .property-copy .detail-contact a { display:inline-block;padding-block:10px;min-height:44px;overflow-wrap:anywhere; }
+    .property-copy .city-eyebrow,.property-copy .rating-big .label { letter-spacing:.12em; }
+  }
+
   .detail-photos {
     display: flex;
     gap: 8px;
@@ -1061,6 +1084,7 @@
     -webkit-overflow-scrolling: touch;
     padding-bottom: 4px;
   }
+  @container property (min-width:36rem) { .property-gallery .detail-photos img { width:100%;height:min(55dvh,32rem);min-height:14rem;object-fit:contain; } }
   .detail-photos img {
     width: 96px; height: 96px;
     object-fit: cover;
@@ -1451,7 +1475,7 @@
  * iPhone web app, Luxury/Editorial. Voice assets load only when requested.
  * ============================================================ */
 
-const VERSION = "1.8.13";
+const VERSION = "1.9.0";
 document.getElementById('versionLabel').textContent = VERSION;
 
 const LS = {
@@ -1951,7 +1975,7 @@ function openDetail(id) {
   if (isWish) eyebrowParts.unshift('To try');
   $('#detailBody').innerHTML = `
     <div class="detail${isWish ? ' is-wishlist-detail' : ''}">
-      <div class="city-eyebrow">${eyebrowParts.length ? eyebrowParts.join(' &middot; ') : '—'}</div>
+      <div class="property-copy"><div class="city-eyebrow">${eyebrowParts.length ? eyebrowParts.join(' &middot; ') : '—'}</div>
       <h2 class="hero-name" style="${isWish ? 'font-style:italic;color:var(--muted-fg);' : ''}">${emphasizeFirstWord(h.name||'Untitled')}</h2>
       ${h.brand ? `<div class="brand-line">${escapeHtml(h.brand)}</div>` : ''}
       <div class="rating-big">
@@ -1959,12 +1983,12 @@ function openDetail(id) {
         <div class="label">${isWish ? 'On the list to try' : 'Out of 5.00'}</div>
       </div>
       ${h.notes ? `<blockquote class="notes-big">${escapeHtml(h.notes)}</blockquote>` : ''}
-      ${h.photos?.length ? `<div class="detail-photos" id="detailPhotos"></div>` : ''}
       ${contactDetailHTML(h)}
       <div class="detail-actions">
         <button class="btn outline" id="editFromDetail">Edit</button>
         <button class="btn danger" id="delFromDetail">Delete</button>
-      </div>
+      </div></div>
+      ${h.photos?.length ? `<section class="property-gallery" aria-label="Property photos"><div class="detail-photos" id="detailPhotos" tabindex="0" aria-label="Swipe property photos"></div><div class="gallery-controls"><button type="button" id="photoPrevious" aria-label="Previous photo">←</button><span id="photoPosition" role="status"></span><button type="button" id="photoNext" aria-label="Next photo">→</button></div></section>` : ''}
     </div>`;
   openSheet(detailSheet);
   if (h.photos?.length) renderDetailPhotos(h.photos);
@@ -1980,14 +2004,33 @@ async function renderDetailPhotos(ids) {
   if (!strip) return;
   _detailUrls.splice(0).forEach(u => URL.revokeObjectURL(u));
   const recs = await Promise.all(ids.map(id => photoGet(id).catch(() => null)));
-  strip.innerHTML = recs.filter(Boolean).map((rec, index) => {
-    const u = URL.createObjectURL(rec.thumb || rec.full);
-    _detailUrls.push(u);
-    return `<button type="button" class="photo-view" data-pid="${rec.id}" aria-label="View photo ${index + 1}"><img src="${u}" alt="Hotel photo ${index + 1}" loading="lazy" /></button>`;
+  if (!strip.isConnected || $('#detailPhotos') !== strip || !detailSheet.classList.contains('show')) return;
+  strip.innerHTML = recs.filter(rec => rec && (rec.full instanceof Blob || rec.thumb instanceof Blob)).map((rec, index) => {
+    const u = URL.createObjectURL(rec.thumb || rec.full), full = URL.createObjectURL(rec.full || rec.thumb);
+    _detailUrls.push(u, full);
+    return `<button type="button" class="photo-view" data-pid="${rec.id}" aria-label="View photo ${index + 1}"><picture><source media="(min-width: 616px)" srcset="${full}"><img src="${u}" alt="Hotel photo ${index + 1}" loading="lazy" /></picture></button>`;
   }).join('');
   strip.querySelectorAll('.photo-view').forEach(button => {
     button.onclick = () => openLightbox(button.dataset.pid, button);
   });
+  const photos = [...strip.querySelectorAll('.photo-view')];
+  let index = 0, start = null, suppressClick = false;
+  const update = () => {
+    index = photos.length ? photos.reduce((best, item, i) => Math.abs(item.offsetLeft - strip.scrollLeft) < Math.abs(photos[best].offsetLeft - strip.scrollLeft) ? i : best, 0) : 0;
+    $('#photoPosition').textContent = photos.length ? `${index + 1} / ${photos.length}` : 'No photos available';
+    $('#photoPrevious').disabled = index === 0; $('#photoNext').disabled = index >= photos.length - 1;
+  };
+  const move = delta => { const target = photos[Math.max(0, Math.min(photos.length - 1, index + delta))]; if (target) { strip.scrollLeft = target.offsetLeft; update(); } };
+  $('#photoPrevious').onclick = () => move(-1); $('#photoNext').onclick = () => move(1);
+  strip.addEventListener('keydown', event => { if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); move(event.key === 'ArrowLeft' ? -1 : 1); } });
+  strip.addEventListener('scroll', update, {passive:true});
+  strip.addEventListener('pointerdown', event => { start = event.isPrimary ? {x:event.clientX,y:event.clientY} : null; suppressClick = false; });
+  strip.addEventListener('pointermove', event => { if (start && Math.hypot(event.clientX-start.x,event.clientY-start.y)>12) suppressClick=true; }, {passive:true});
+  strip.addEventListener('pointercancel', () => { start=null; suppressClick=true; });
+  strip.addEventListener('pointerup', () => { start=null; });
+  strip.addEventListener('click', event => { if(suppressClick) { event.preventDefault();event.stopImmediatePropagation();suppressClick=false; } }, true);
+  update();
+
 }
 
 function contactDetailHTML(h) {
